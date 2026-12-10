@@ -2,86 +2,161 @@
 
 Skill personal de Alexa (Echo Show 11) que, al abrirla a la mañana, da el clima de
 Santa Fe y las notas pendientes, permite completar o agregar notas y ofrece empezar
-el dia con musica.
+el día con música.
 
 - **Nombre (display):** Morning Log
-- **Invocation name:** `empieza el día` (a validar; ver "Riesgos")
+- **Invocation name:** `empieza el día` (aceptado por la validación de Amazon)
 - **Locale:** `es-MX`
-- **Backend:** Netlify Functions (hosting propio)
+- **Skill ID:** `amzn1.ask.skill.8062363f-d9cd-40b7-a5ac-c29a4c72ca50` (stage `development`)
+- **Backend:** Netlify Functions, sitio `morning-log` (hosting propio)
 - **Modelo y manifiesto:** ASK CLI (`skill-package/`), versionados en Git
+
+## Estado
+
+| Fase | Estado |
+|---|---|
+| 0. Endpoint + saludo en es-MX | ✅ funcionando (probado con `simulate-skill`) |
+| 1. Clima de Santa Fe (hoy) | pendiente |
+| 2. Notas pendientes + pantalla (APL) | pendiente |
+| 3. Completar / agregar notas | pendiente |
+| 4. Persistencia (Netlify Blobs, consistencia strong) | pendiente |
+| 5. Pulido de voz y fallbacks | pendiente |
+| 6. Música al cerrar (investigación) | pendiente |
 
 ## Arquitectura
 
 ```
-Echo Show  ->  nube de Alexa  ->  POST https://<sitio>/alexa  ->  Netlify Function
-                                                                      |
-                                                                      +-> src/skill.mjs (ASK SDK)
-                                                                      +-> servicios (clima, notas)
+Echo Show  ->  nube de Alexa  ->  POST https://dev--morning-log.netlify.app/alexa
+                                        |
+                                        +-> netlify/functions/alexa.mjs (transporte + seguridad)
+                                        +-> src/skill.mjs (ASK SDK)
+                                        +-> src/handlers/* (lógica)
 ```
 
-`netlify/functions/alexa.mjs` es transporte y seguridad; `src/` es la skill.
-Asi, mover el backend a otro proveedor no obliga a tocar los handlers.
+`netlify/functions/alexa.mjs` es transporte y seguridad; `src/` es la skill. Así,
+mover el backend a otro proveedor no obliga a tocar los handlers.
 
 ## Seguridad
 
-El endpoint es publico. La funcion rechaza, en este orden:
+El endpoint es público (obligatorio: Alexa no puede autenticarse contra él). La
+función rechaza, en este orden:
 
-1. Todo lo que no sea `POST` -> 405
-2. Firma invalida (`Signature-256` + cadena de certificados de Amazon) -> 400
-3. Timestamp con mas de 150 s de diferencia (replay) -> 400
-4. `applicationId` distinto de `ALEXA_SKILL_ID` -> 403
+1. Todo lo que no sea `POST` → 405
+2. Cuerpo vacío, JSON inválido o sin `request.type` → 400
+3. Firma inválida (`Signature-256` + cadena de certificados de Amazon) → 400
+4. Timestamp con más de 150 s de diferencia (replay) → 400
+5. `ALEXA_SKILL_ID` sin definir → 500 (fail closed, no "aceptar todo")
+6. `applicationId` distinto de `ALEXA_SKILL_ID` → 403
 
-La verificacion usa `SkillRequestSignatureVerifier` y `TimestampVerifier` de
+La verificación usa `SkillRequestSignatureVerifier` y `TimestampVerifier` de
 `ask-sdk-express-adapter`, que funcionan sin Express. La respuesta del SDK se
 produce con `SkillBuilders.custom()...create()` + `skill.invoke(envelope)`, no con
 `skill.lambda()` (ese espera el formato de evento de AWS Lambda).
 
+Detalles que costaron tiempo y conviene no olvidar:
+
+- `withSkillId('')` **no se ignora**: compara contra cadena vacía y rechaza todo
+  (`CustomSkill ID verification failed!`). Por eso se aplica solo si hay ID.
+- `addErrorHandler(matcher, executor)` es la forma de dos argumentos; para pasar un
+  handler ya armado hay que usar `addErrorHandlers(...objetos)`.
+- `ask-sdk-core@2.14.0` ya no exporta `IntentReflectorHandler`; el comodín final
+  está escrito a mano en `src/handlers/reflector.mjs`.
+
 ## Variables de entorno
 
-| Variable | Donde | Valor |
+| Variable | Dónde | Valor |
 |---|---|---|
-| `ALEXA_SKILL_ID` | Netlify y `.env` local | `amzn1.ask.skill....` de la consola |
-| `ALEXA_SKIP_VERIFY` | solo `.env` local | `true` (desactiva firma en `netlify dev`) |
+| `ALEXA_SKILL_ID` | Netlify (todos los contextos) y `.env` local | ver arriba |
+| `ALEXA_SKIP_VERIFY` | **solo** `.env` local | `true` |
 
-**Nunca** definir `ALEXA_SKIP_VERIFY` en Netlify: dejaria el endpoint abierto.
+**Nunca** definir `ALEXA_SKIP_VERIFY` en Netlify: dejaría el endpoint abierto.
+Un cambio de variable de entorno en Netlify requiere redeploy para tomar efecto.
 
 ## Desarrollo local
 
 ```bash
 npm install
-cp .env.example .env      # completar ALEXA_SKILL_ID (o dejarlo vacio)
-netlify dev               # http://localhost:8888
+cp .env.example .env      # ya trae un skill ID ficticio para los fixtures
+netlify dev               # http://localhost:8899
 ```
 
-`/alexa` queda en `http://localhost:8888/alexa`. Para probar sin Alexa:
-
 ```bash
-curl -s -X POST http://localhost:8888/alexa \
+curl -s -X POST http://localhost:8899/alexa \
   -H 'content-type: application/json' \
-  -d @fixtures/launch.json
+  --data-binary @fixtures/launch.json
 ```
 
 Los fixtures usan IDs ficticios. Para depurar un caso real, copiar el request
-desde el panel **Skill I/O** del simulador y guardarlo como fixture (revisar que
-no queden datos personales antes de commitear).
+desde **Skill I/O** del simulador y guardarlo como fixture (revisar que no queden
+datos personales antes de commitear).
 
 ## Deploy
 
-- **Backend:** `dev` branch deploy (0 creditos) durante el desarrollo; produccion
-  solo en hitos. Netlify Free = 300 creditos/mes y **15 creditos por deploy de
-  produccion** (~20 deploys/mes), por eso se itera local.
-- **Modelo/manifiesto:** `ask deploy -t skill-metadata` (no consume creditos).
+### Backend (Netlify)
 
-## Modelo de interaccion
+```bash
+netlify deploy --alias dev      # preview con URL estable, 0 créditos
+```
 
-`skill-package/interactionModels/custom/es-MX.json`. Un intent que no esta
-declarado ahi nunca dispara su handler, por mas que exista en el codigo.
+URL estable del alias: `https://dev--morning-log.netlify.app`.
 
-## Riesgos conocidos (Fase 0)
+- **Producción:** `netlify deploy --prod` cuesta **15 créditos** (Free = 300/mes),
+  por eso se itera contra el alias y producción queda para hitos.
+- **Visibilidad:** el proyecto nació **privado** (los equipos nuevos de Netlify
+  arrancan así) y los *previews* siguen privados aunque el sitio sea público. La
+  visibilidad se cambia solo desde la UI: *Project configuration → General →
+  Visitor access → Project visibility*. El API público ignora `sso_login`.
+- **CI:** todavía no está conectado a GitHub (`netlify init` necesita navegador);
+  los push no deployan solos.
 
-- `empieza el día` contiene la conjugacion de `empezar`, que la documentacion de
-  Amazon lista como *launch phrase* en espanol, y ademas el articulo `el`. El
-  validador de la consola / SMAPI puede rechazarlo. Contingencia: `nuevo día` y
-  despues `mi bitácora`.
+### Modelo y manifiesto (ASK CLI)
+
+```bash
+ask deploy -t skill-metadata
+```
+
+Sube `skill-package/` completo (manifiesto + interaction model) y no consume
+créditos de Netlify. El skillId se lee de `.ask/ask-states.json` (local, no se
+commitea); `ask-resources.json` sí se versiona.
+
+Reglas aprendidas con SMAPI:
+
+- El modelo **debe tener al menos un intent custom con utterances**; con solo
+  `AMAZON.*` la build falla con `MissingSampleUtterance`.
+- Un build fallido **no reemplaza** el modelo anterior: hay que corregir y volver
+  a deployar.
+- `ask deploy` puede reportar `Manifest FAILED` cuando lo que falló fue el modelo;
+  conviene verificar por separado con `get-skill-manifest` y `get-skill-status`.
+
+## Probar sin dispositivo
+
+```bash
+S=amzn1.ask.skill.8062363f-d9cd-40b7-a5ac-c29a4c72ca50
+ask smapi set-skill-enablement --skill-id $S --stage development
+ask smapi simulate-skill --skill-id $S --stage development \
+  --input-content "abre empieza el día" --device-locale es-MX
+ask smapi get-skill-simulation --skill-id $S --stage development \
+  --simulation-id <id>
+```
+
+La simulación manda un request **firmado de verdad** al endpoint, así que valida
+firma, `applicationId` y respuesta de punta a punta. Requiere que la skill esté
+habilitada para tu cuenta (`set-skill-enablement`).
+
+## Modelo de interacción
+
+`skill-package/interactionModels/custom/es-MX.json`. Un intent que no está
+declarado ahí nunca dispara su handler, por más que exista en el código.
+
+Hoy: `ConsultarClimaIntent` (placeholder, lo atiende el reflector), `Help`,
+`Cancel` y `Stop`. La invocation name `empieza el día` pasó la validación de
+Amazon (paso `NAME_FREE_INTERACTION_BUILD: SUCCEEDED`) aunque contiene la
+conjugación `empieza` y el artículo `el`; si en el uso real Alexa la interpreta
+como comando, la contingencia es `nuevo día` y después `mi bitácora`.
+
+## Riesgos conocidos
+
 - `ALEXA_PRESENTATION_APL` debe declararse en el manifiesto (Fase 2) y la skill
   debe funcionar solo con voz si el dispositivo no la soporta.
+- El endpoint apunta al alias `dev`; para publicar hay que cambiar el `uri` del
+  manifiesto a producción.

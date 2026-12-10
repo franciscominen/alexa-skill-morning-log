@@ -4,6 +4,17 @@
       "invocationName": "empieza el día",
       "intents": [
         {
+          "name": "ConsultarClimaIntent",
+          "slots": [],
+          "samples": [
+            "cómo está el clima",
+            "qué clima hace",
+            "va a llover",
+            "cómo está el día",
+            "decime el clima"
+          ]
+        },
+        {
           "name": "AMAZON.CancelIntent",
           "samples": []
         },
