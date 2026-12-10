@@ -17,6 +17,36 @@
           ]
         },
         {
+          "name": "ConsultarNotasIntent",
+          "slots": [],
+          "samples": [
+            "qué pendientes tengo",
+            "cuáles son mis pendientes",
+            "léeme las notas",
+            "qué notas tengo",
+            "mis notas pendientes",
+            "decime mis pendientes"
+          ]
+        },
+        {
+          "name": "AgregarNotaIntent",
+          "slots": [
+            {
+              "name": "texto",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "agrega una nota {texto}",
+            "agregá una nota {texto}",
+            "anota que {texto}",
+            "anotá que {texto}",
+            "agrega a mis notas {texto}",
+            "recuérdame que {texto}",
+            "recordame que {texto}"
+          ]
+        },
+        {
           "name": "AMAZON.CancelIntent",
           "samples": []
         },

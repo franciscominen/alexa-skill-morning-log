@@ -3,7 +3,9 @@ import Alexa from 'ask-sdk-core'
 import { ClimaHandler } from './handlers/clima.mjs'
 import { ErrorHandler } from './handlers/error.mjs'
 import { HelpHandler } from './handlers/help.mjs'
+import { AgregarNotaHandler } from './handlers/agregar-nota.mjs'
 import { LaunchHandler } from './handlers/launch.mjs'
+import { NotasHandler } from './handlers/notas.mjs'
 import { ReflectorHandler } from './handlers/reflector.mjs'
 import { SessionEndedHandler } from './handlers/session-ended.mjs'
 
@@ -25,6 +27,8 @@ const builder = SkillBuilders.custom()
   .addRequestHandlers(
     LaunchHandler,
     ClimaHandler,
+    NotasHandler,
+    AgregarNotaHandler,
     HelpHandler,
     SessionEndedHandler,
     ReflectorHandler, // siempre el ultimo

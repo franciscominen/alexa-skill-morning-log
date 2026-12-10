@@ -17,9 +17,9 @@ el día con música.
 |---|---|
 | 0. Endpoint + saludo en es-MX | ✅ funcionando (probado con `simulate-skill`) |
 | 1. Clima de Santa Fe (hoy) | ✅ funcionando (Launch + `ConsultarClimaIntent`) |
-| 2. Notas pendientes + pantalla (APL) | pendiente |
-| 3. Completar / agregar notas | pendiente |
-| 4. Persistencia (Netlify Blobs, consistencia strong) | pendiente |
+| 2. Notas reales (Blobs) | ✅ leer, agregar por voz y resumen en el Launch |
+| 3. Marcar hechas / borrar | pendiente |
+| 4. Pantalla (APL) | pendiente |
 | 5. Pulido de voz y fallbacks | pendiente |
 | 6. Música al cerrar (investigación) | pendiente |
 
@@ -61,6 +61,36 @@ Diseño:
   oficial), así que la skill siempre alcanza a contestar. Si la API falla o tarda,
   el saludo sale igual, sin clima ("No pude consultar el clima ahora").
 - La sensación térmica se menciona solo si difiere 3 grados o más; si no, es ruido.
+
+## Notas (Fase 2)
+
+Persistencia: **Netlify Blobs**, store `morning-log`, con `consistency: "strong"`.
+
+Por qué *strong*: el modelo por defecto es eventual y una escritura puede tardar
+hasta 60 s en propagarse. Eso rompería el flujo "anoto" → "léeme las notas" (el
+Echo no vería la nota recién creada). El costo es una lectura algo más lenta,
+irrelevante para una skill personal.
+
+| Aspecto | Decisión |
+|---|---|
+| Clave del blob | `sha256(userId)` en hex: el ID de la cuenta nunca queda escrito en el almacenamiento |
+| Formato | `{ notas: [{ id, texto, creadaEn, hecha }] }` |
+| Orden | Las nuevas primero (`unshift`), para que las más recientes se lean antes |
+| Concurrencia | Lectura-modificación-escritura sin bloqueo: dos escrituras simultáneas → gana la última. Aceptable con un usuario; si molesta, Blobs soporta `onlyIfMatch` con ETag |
+| Fallo del store | Responde "No pude leer tus notas ahora", no rompe la sesión |
+
+Intents:
+
+- `ConsultarNotasIntent`: "qué pendientes tengo", "léeme las notas"…
+- `AgregarNotaIntent`: slot **`AMAZON.SearchQuery`** (texto libre). Reglas de la doc
+  que condicionan el modelo: máximo un slot SearchQuery por intent, no se puede
+  combinar con otros slots, y cada utterance necesita *carrier phrase*
+  ("agrega una nota …", "anota que …").
+  Si el slot llega vacío, no se guarda nada: "No entendí qué querés que anote".
+
+Formato de lectura: máximo **3 notas** por respuesta (las más nuevas) y, si hay
+más, "Y dos más". El texto se confirma al agregar ("Anotado: …") porque es la
+única forma de detectar si Alexa transcribió mal.
 
 ## Seguridad
 
@@ -171,16 +201,29 @@ La simulación manda un request **firmado de verdad** al endpoint, así que vali
 firma, `applicationId` y respuesta de punta a punta. Requiere que la skill esté
 habilitada para tu cuenta (`set-skill-enablement`).
 
+Ejemplos útiles (el simulador resuelve intent + slot):
+
+```bash
+"abre empieza el día"                                  # Launch: clima + notas
+"abre empieza el día y decime el clima"                # ConsultarClimaIntent
+"abre empieza el día y agregá una nota comprar café"   # AgregarNotaIntent
+"abre empieza el día y leéme las notas"                # ConsultarNotasIntent
+```
+
+Ojo: la simulación **escribe en el store de producción** (no en el sandbox de
+`netlify dev`). Las notas que agregues por ahí quedan de verdad.
+
 ## Modelo de interacción
 
 `skill-package/interactionModels/custom/es-MX.json`. Un intent que no está
 declarado ahí nunca dispara su handler, por más que exista en el código.
 
-Hoy: `ConsultarClimaIntent` (placeholder, lo atiende el reflector), `Help`,
-`Cancel` y `Stop`. La invocation name `empieza el día` pasó la validación de
-Amazon (paso `NAME_FREE_INTERACTION_BUILD: SUCCEEDED`) aunque contiene la
-conjugación `empieza` y el artículo `el`; si en el uso real Alexa la interpreta
-como comando, la contingencia es `nuevo día` y después `mi bitácora`.
+Hoy: `ConsultarClimaIntent`, `ConsultarNotasIntent`, `AgregarNotaIntent`
+(`AMAZON.SearchQuery`), `Help`, `Cancel` y `Stop`. La invocation name
+`empieza el día` pasó la validación de Amazon (paso `NAME_FREE_INTERACTION_BUILD:
+SUCCEEDED`) y funciona en el Echo real, aunque contiene la conjugación `empieza`
+y el artículo `el`; si algún día falla, la contingencia es `nuevo día` y después
+`mi bitácora`.
 
 ## Riesgos conocidos
 

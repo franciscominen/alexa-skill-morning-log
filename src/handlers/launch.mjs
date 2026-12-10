@@ -1,18 +1,22 @@
 import { fraseClima } from '../lib/clima-voz.mjs'
+import { fraseNotasPendientes } from '../lib/notas-voz.mjs'
 import { saludoSegunHora } from '../lib/saludo.mjs'
 import { obtenerClimaHoy } from '../services/clima.mjs'
+import { listarPendientes } from '../services/notas.mjs'
 
 const SIN_CLIMA = 'No pude consultar el clima ahora.'
+const SIN_NOTAS = 'No pude leer tus notas ahora.'
 
 /**
  * LaunchRequest: se dispara cuando se invoca la skill sin un intent.
  *
- * El clima se pide recien aca (no al cargar el modulo) para que un fallo de
- * Open-Meteo no impida que la skill arranque.
+ * Clima y notas se piden EN PARALELO (Promise.allSettled): el tiempo total es el
+ * de la fuente mas lenta, no la suma, y el fallo de una no arrastra a la otra.
+ * Alexa corta alrededor de 8 s, asi que esto importa.
  *
  * La respuesta NO incluye `reprompt`, asi que shouldEndSession queda en true:
- * por ahora la skill saluda e informa, y cierra. El ida y vuelta con las notas
- * llega en la Fase 3, donde si va a hacer falta reprompt.
+ * la skill informa y cierra. El ida y vuelta llega en la Fase 3, donde si hara
+ * falta reprompt.
  */
 export const LaunchHandler = {
   canHandle(handlerInput) {
@@ -20,17 +24,33 @@ export const LaunchHandler = {
   },
   async handle(handlerInput) {
     const saludo = saludoSegunHora()
+    const usuarioId = handlerInput.requestEnvelope.context?.System?.user?.userId
 
-    try {
-      const clima = await obtenerClimaHoy()
-      return handlerInput.responseBuilder
-        .speak(`${saludo}. ${fraseClima(clima)}`)
-        .getResponse()
-    } catch (error) {
+    const [clima, notas] = await Promise.allSettled([
+      obtenerClimaHoy(),
+      usuarioId ? listarPendientes(usuarioId) : Promise.reject(new Error('request sin userId')),
+    ])
+
+    const partes = [`${saludo}.`]
+
+    if (clima.status === 'fulfilled') {
+      partes.push(fraseClima(clima.value))
+    } else {
       console.warn(
-        JSON.stringify({ stage: 'clima', resultado: 'sin datos', message: error?.message }),
+        JSON.stringify({ stage: 'clima', resultado: 'sin datos', message: clima.reason?.message }),
       )
-      return handlerInput.responseBuilder.speak(`${saludo}. ${SIN_CLIMA}`).getResponse()
+      partes.push(SIN_CLIMA)
     }
+
+    if (notas.status === 'fulfilled') {
+      partes.push(fraseNotasPendientes(notas.value))
+    } else {
+      console.warn(
+        JSON.stringify({ stage: 'notas', resultado: 'sin datos', message: notas.reason?.message }),
+      )
+      partes.push(SIN_NOTAS)
+    }
+
+    return handlerInput.responseBuilder.speak(partes.join(' ')).getResponse()
   },
 }
