@@ -1,5 +1,6 @@
 import Alexa from 'ask-sdk-core'
 
+import { ClimaHandler } from './handlers/clima.mjs'
 import { ErrorHandler } from './handlers/error.mjs'
 import { HelpHandler } from './handlers/help.mjs'
 import { LaunchHandler } from './handlers/launch.mjs'
@@ -23,6 +24,7 @@ const skillId = (process.env.ALEXA_SKILL_ID ?? '').trim()
 const builder = SkillBuilders.custom()
   .addRequestHandlers(
     LaunchHandler,
+    ClimaHandler,
     HelpHandler,
     SessionEndedHandler,
     ReflectorHandler, // siempre el ultimo

@@ -8,7 +8,9 @@
           "slots": [],
           "samples": [
             "cómo está el clima",
+            "cómo está el tiempo",
             "qué clima hace",
+            "qué temperatura hace",
             "va a llover",
             "cómo está el día",
             "decime el clima"

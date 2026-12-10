@@ -5,7 +5,9 @@ export const HelpHandler = {
   },
   handle(handlerInput) {
     return handlerInput.responseBuilder
-      .speak('Por ahora solo puedo saludarte. Pronto te voy a dar el clima de Santa Fe y tus notas pendientes.')
+      .speak(
+        'Puedo decirte el clima de Santa Fe. Pronto también te voy a leer tus notas pendientes.',
+      )
       .getResponse()
   },
 }

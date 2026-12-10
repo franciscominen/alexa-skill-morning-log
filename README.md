@@ -16,7 +16,7 @@ el día con música.
 | Fase | Estado |
 |---|---|
 | 0. Endpoint + saludo en es-MX | ✅ funcionando (probado con `simulate-skill`) |
-| 1. Clima de Santa Fe (hoy) | pendiente |
+| 1. Clima de Santa Fe (hoy) | ✅ funcionando (Launch + `ConsultarClimaIntent`) |
 | 2. Notas pendientes + pantalla (APL) | pendiente |
 | 3. Completar / agregar notas | pendiente |
 | 4. Persistencia (Netlify Blobs, consistencia strong) | pendiente |
@@ -35,6 +35,32 @@ Echo Show  ->  nube de Alexa  ->  POST https://dev--morning-log.netlify.app/alex
 
 `netlify/functions/alexa.mjs` es transporte y seguridad; `src/` es la skill. Así,
 mover el backend a otro proveedor no obliga a tocar los handlers.
+
+## Clima (Fase 1)
+
+Fuente: **Open-Meteo** (`https://api.open-meteo.com/v1/forecast`), sin API key.
+Coordenadas de Santa Fe y zona horaria fijas en `src/config.mjs`.
+
+| Pedido | Campo | Uso en la voz |
+|---|---|---|
+| `current` | `temperature_2m`, `apparent_temperature`, `weather_code` | "ahora hay 29 grados" |
+| `daily` (1 día) | `temperature_2m_max`, `temperature_2m_min`, `precipitation_probability_max` | "máxima de 30 y mínima de 17" |
+| `timezone` | `America/Argentina/Buenos_Aires` | "hoy" en hora de Santa Fe, no UTC |
+| `forecast_days` | `1` | solo hoy (mañana se agrega si lo pedís) |
+
+Diseño:
+
+- `src/services/clima.mjs` devuelve **datos normalizados** (números redondeados + condición),
+  no frases. Así lo testea sin Alexa y la pantalla de la Fase 2 reusa los mismos números.
+- `src/lib/clima-voz.mjs` traduce datos a español neutro: `29 grados ahora, con una
+  máxima de 30 y una mínima de 17`, y agrega `sin probabilidad de lluvia` cuando es 0
+  (evita el "con sin probabilidad").
+- Los códigos WMO se mapean con la tabla oficial de Open-Meteo ("cielo cubierto",
+  "llovizna", "tormenta con granizo", …).
+- **Timeout de 4 s** (`AbortSignal.timeout`): Alexa corta alrededor de 8 s (cifra no
+  oficial), así que la skill siempre alcanza a contestar. Si la API falla o tarda,
+  el saludo sale igual, sin clima ("No pude consultar el clima ahora").
+- La sensación térmica se menciona solo si difiere 3 grados o más; si no, es ruido.
 
 ## Seguridad
 
@@ -125,8 +151,10 @@ Reglas aprendidas con SMAPI:
   `AMAZON.*` la build falla con `MissingSampleUtterance`.
 - Un build fallido **no reemplaza** el modelo anterior: hay que corregir y volver
   a deployar.
-- `ask deploy` puede reportar `Manifest FAILED` cuando lo que falló fue el modelo;
-  conviene verificar por separado con `get-skill-manifest` y `get-skill-status`.
+- `ask deploy` puede reportar `Manifest FAILED` o "build has failed" aunque la
+  build termine bien unos segundos después. Verificar con `get-skill-status
+  --resource interactionModel` (y `get-interaction-model`) antes de dar algo por
+  roto: ya nos pasó dos veces.
 
 ## Probar sin dispositivo
 
