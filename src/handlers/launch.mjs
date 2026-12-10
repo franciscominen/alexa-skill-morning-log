@@ -1,8 +1,8 @@
 import { NOMBRE } from '../config.mjs'
 
 const TEXTO =
-  `Buenos dias, ${NOMBRE}. Soy Morning Log. ` +
-  'La conexion funciona: ya puedo escucharte desde Netlify. ' +
+  `Buenos días, ${NOMBRE}. Soy Morning Log. ` +
+  'La conexión funciona: ya puedo escucharte desde Netlify. ' +
   'Pronto te voy a dar el clima y tus notas pendientes.'
 
 /**

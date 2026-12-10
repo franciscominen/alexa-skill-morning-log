@@ -11,7 +11,7 @@ export const ReflectorHandler = {
   },
   handle(handlerInput) {
     return handlerInput.responseBuilder
-      .speak('Todavia no se responder a eso. Pronto voy a poder con el clima y tus notas.')
+      .speak('Todavía no sé responder a eso. Pronto voy a poder con el clima y tus notas.')
       .getResponse()
   },
 }
