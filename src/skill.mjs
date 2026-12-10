@@ -13,11 +13,14 @@ const { SkillBuilders } = Alexa
  * lambda() asume el formato de evento de AWS Lambda, que no es el que usa
  * Netlify Functions.
  *
- * withSkillId: si ALEXA_SKILL_ID esta definida, skill.invoke() rechaza
- * cualquier request cuyo applicationId no coincida (defensa en profundidad;
- * la funcion ya lo valida antes).
+ * withSkillId: si ALEXA_SKILL_ID tiene valor, skill.invoke() rechaza cualquier
+ * request cuyo applicationId no coincida ("CustomSkill ID verification
+ * failed!"). Se aplica solo cuando hay ID porque `withSkillId('')` no se
+ * ignora: compara contra cadena vacia y rechaza todo.
  */
-export const skill = SkillBuilders.custom()
+const skillId = (process.env.ALEXA_SKILL_ID ?? '').trim()
+
+const builder = SkillBuilders.custom()
   .addRequestHandlers(
     LaunchHandler,
     HelpHandler,
@@ -27,5 +30,5 @@ export const skill = SkillBuilders.custom()
   // Ojo: addErrorHandler(matcher, executor) es la forma de dos argumentos;
   // addErrorHandlers(...objetos) es la que acepta handlers ya armados.
   .addErrorHandlers(ErrorHandler)
-  .withSkillId(process.env.ALEXA_SKILL_ID)
-  .create()
+
+export const skill = (skillId ? builder.withSkillId(skillId) : builder).create()

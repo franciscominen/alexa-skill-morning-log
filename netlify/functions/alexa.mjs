@@ -5,7 +5,7 @@ import { skill } from '../../src/skill.mjs'
 
 const { SkillRequestSignatureVerifier, TimestampVerifier } = adapter
 
-const SKILL_ID = process.env.ALEXA_SKILL_ID
+const SKILL_ID = (process.env.ALEXA_SKILL_ID ?? '').trim()
 const SALTAR_VERIFICACION = process.env.ALEXA_SKIP_VERIFY === 'true'
 
 /**
@@ -52,7 +52,13 @@ export default async function handler(req) {
   }
 
   const applicationId = envelope?.context?.System?.application?.applicationId
-  if (SKILL_ID && applicationId !== SKILL_ID) {
+  if (!SKILL_ID) {
+    // Fail closed: sin ALEXA_SKILL_ID no hay forma de validar el applicationId,
+    // y aceptar cualquier skill abriria la puerta a requests de terceros.
+    console.error(JSON.stringify({ stage: 'applicationId', resultado: 'sin ALEXA_SKILL_ID' }))
+    return new Response('Internal Server Error', { status: 500 })
+  }
+  if (applicationId !== SKILL_ID) {
     console.warn(JSON.stringify({ stage: 'applicationId', resultado: 'no coincide' }))
     return new Response('Forbidden', { status: 403 })
   }
