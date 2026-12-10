@@ -1,0 +1,45 @@
+{
+  "manifestVersion": "1.0",
+  "publishingInformation": {
+    "locales": {
+      "es-MX": {
+        "name": "Morning Log",
+        "summary": "El clima de Santa Fe y tus notas pendientes, al empezar el día.",
+        "description": "Morning Log es una skill personal que, al abrirla por la mañana, te dice el clima de Santa Fe y te lee tus notas pendientes. Podés marcar notas como hechas y agregar nuevas por voz.",
+        "examplePhrases": [
+          "Alexa, inicia empieza el día"
+        ],
+        "keywords": [
+          "clima",
+          "notas",
+          "mañana",
+          "rutina"
+        ]
+      }
+    },
+    "isAvailableWorldwide": false,
+    "testingInstructions": "Skill personal en modo desarrollo. Decir: Alexa, inicia empieza el día.",
+    "category": "ORGANIZERS_AND_ASSISTANTS",
+    "distributionCountries": [
+      "MX",
+      "US"
+    ]
+  },
+  "apis": {
+    "custom": {
+      "endpoint": {
+        "uri": "https://dev--morning-log.netlify.app/alexa",
+        "sslCertificateType": "Wildcard"
+      },
+      "interfaces": []
+    }
+  },
+  "permissions": [],
+  "privacyAndCompliance": {
+    "allowsPurchases": false,
+    "usesPersonalInfo": false,
+    "isChildDirected": false,
+    "isExportCompliant": true,
+    "containsAds": false
+  }
+}
