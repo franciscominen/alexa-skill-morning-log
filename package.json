@@ -1,0 +1,18 @@
+{
+  "name": "morning-log",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Skill de Alexa Morning Log: clima y notas pendientes, con backend propio en Netlify Functions",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "netlify dev",
+    "invoke:launch": "netlify functions:invoke alexa --payload fixtures/launch.json"
+  },
+  "dependencies": {
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-express-adapter": "^2.14.0"
+  }
+}

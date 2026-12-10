@@ -1,0 +1,13 @@
+node_modules/
+
+# Variables de entorno locales (nunca se commitean)
+.env
+.env.*
+!.env.example
+
+# Estado local de Netlify y ASK CLI
+.netlify/
+.ask/
+
+.DS_Store
+*.log
