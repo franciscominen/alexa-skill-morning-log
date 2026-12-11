@@ -4,6 +4,8 @@ import { ClimaHandler } from './handlers/clima.mjs'
 import { ErrorHandler } from './handlers/error.mjs'
 import { HelpHandler } from './handlers/help.mjs'
 import { AgregarNotaHandler } from './handlers/agregar-nota.mjs'
+import { BorrarPorPosicionHandler, BorrarPorTextoHandler } from './handlers/borrar.mjs'
+import { CompletarPorPosicionHandler, CompletarPorTextoHandler } from './handlers/completar.mjs'
 import { LaunchHandler } from './handlers/launch.mjs'
 import { NotasHandler } from './handlers/notas.mjs'
 import { ReflectorHandler } from './handlers/reflector.mjs'
@@ -29,6 +31,10 @@ const builder = SkillBuilders.custom()
     ClimaHandler,
     NotasHandler,
     AgregarNotaHandler,
+    CompletarPorTextoHandler,
+    CompletarPorPosicionHandler,
+    BorrarPorTextoHandler,
+    BorrarPorPosicionHandler,
     HelpHandler,
     SessionEndedHandler,
     ReflectorHandler, // siempre el ultimo

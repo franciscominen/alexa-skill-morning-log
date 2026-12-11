@@ -1,13 +1,8 @@
 import { fraseNotasPendientes } from '../lib/notas-voz.mjs'
+import { usuarioDe } from '../lib/usuario.mjs'
 import { listarPendientes } from '../services/notas.mjs'
 
 const SIN_DATOS = 'No pude leer tus notas ahora. Intenta de nuevo en un momento.'
-
-export const usuarioDe = (handlerInput) => {
-  const usuarioId = handlerInput.requestEnvelope.context?.System?.user?.userId
-  if (!usuarioId) throw new Error('request sin userId')
-  return usuarioId
-}
 
 /**
  * "¿Qué pendientes tengo?" / "Léeme las notas".

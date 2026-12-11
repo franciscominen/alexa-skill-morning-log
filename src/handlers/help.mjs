@@ -6,8 +6,9 @@ export const HelpHandler = {
   handle(handlerInput) {
     return handlerInput.responseBuilder
       .speak(
-        'Puedo decirte el clima de Santa Fe y leerte tus notas pendientes. ' +
-          'Para agregar una nota, di: agrega una nota, y el texto que quieras recordar.',
+        'Puedo decirte el clima de Santa Fe y manejar tus notas: te las leo, agrego, completo o borro. ' +
+          'Por ejemplo: agrega una nota pagar el gas, completé comprar café, completa la primera, ' +
+          'o borra la nota del gas.',
       )
       .getResponse()
   },

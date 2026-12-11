@@ -47,6 +47,72 @@
           ]
         },
         {
+          "name": "CompletarPorTextoIntent",
+          "slots": [
+            {
+              "name": "texto",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "completé {texto}",
+            "complete {texto}",
+            "terminé {texto}",
+            "ya hice {texto}",
+            "marcá como hecha {texto}",
+            "marca como hecha {texto}",
+            "completá la nota {texto}"
+          ]
+        },
+        {
+          "name": "CompletarPorPosicionIntent",
+          "slots": [
+            {
+              "name": "posicion",
+              "type": "PosicionNota"
+            }
+          ],
+          "samples": [
+            "completá la {posicion}",
+            "completa la {posicion}",
+            "terminé la {posicion}",
+            "marcá como hecha la {posicion}",
+            "completá la {posicion} nota"
+          ]
+        },
+        {
+          "name": "BorrarPorTextoIntent",
+          "slots": [
+            {
+              "name": "texto",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "borrá la nota {texto}",
+            "borra la nota {texto}",
+            "eliminá la nota {texto}",
+            "elimina la nota {texto}",
+            "borrá {texto}"
+          ]
+        },
+        {
+          "name": "BorrarPorPosicionIntent",
+          "slots": [
+            {
+              "name": "posicion",
+              "type": "PosicionNota"
+            }
+          ],
+          "samples": [
+            "borrá la {posicion}",
+            "borra la {posicion}",
+            "eliminá la {posicion}",
+            "elimina la {posicion}",
+            "borrá la {posicion} nota"
+          ]
+        },
+        {
           "name": "AMAZON.CancelIntent",
           "samples": []
         },
@@ -59,7 +125,49 @@
           "samples": []
         }
       ],
-      "types": []
+      "types": [
+        {
+          "name": "PosicionNota",
+          "values": [
+            {
+              "name": {
+                "value": "primera",
+                "synonyms": ["la primera", "uno", "1"]
+              }
+            },
+            {
+              "name": {
+                "value": "segunda",
+                "synonyms": ["la segunda", "dos", "2"]
+              }
+            },
+            {
+              "name": {
+                "value": "tercera",
+                "synonyms": ["la tercera", "tres", "3"]
+              }
+            },
+            {
+              "name": {
+                "value": "cuarta",
+                "synonyms": ["la cuarta", "cuatro", "4"]
+              }
+            },
+            {
+              "name": {
+                "value": "quinta",
+                "synonyms": ["la quinta", "cinco", "5"]
+              }
+            },
+            {
+              "name": {
+                "value": "última",
+                "synonyms": ["la última", "ultima", "la ultima"]
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

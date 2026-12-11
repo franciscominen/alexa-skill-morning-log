@@ -55,3 +55,50 @@ export function fraseCantidadPendientes(cantidad) {
     ? 'Ahora tienes una nota pendiente.'
     : `Ahora tienes ${enPalabras(cantidad)} notas pendientes.`
 }
+
+/** Cierre despues de completar o borrar. */
+export function fraseRestantes(cantidad) {
+  if (cantidad === 0) return 'Ya no tienes notas pendientes.'
+  if (cantidad === 1) return 'Te queda una nota pendiente.'
+  return `Te quedan ${enPalabras(cantidad)} notas pendientes.`
+}
+
+export function fraseCompletada(nota, restantes, { posicion } = {}) {
+  const intro = posicion ? `Listo, completaste la ${posicion}: ` : 'Listo, completaste: '
+  return `${intro}${sinPuntoFinal(nota.texto)}. ${fraseRestantes(restantes)}`
+}
+
+export function fraseBorrada(nota, restantes, { posicion } = {}) {
+  const intro = posicion ? `Listo, borré la ${posicion}: ` : 'Listo, borré la nota: '
+  return `${intro}${sinPuntoFinal(nota.texto)}. ${fraseRestantes(restantes)}`
+}
+
+/**
+ * Traduce un resultado fallido de la busqueda a una frase util.
+ * Nunca dejamos al usuario sin saber que paso ni que puede decir.
+ *
+ * @param {{tipo:string, total?:number, candidatas?:{texto:string}[]}} resultado
+ * @param {{texto:string}[]} pendientes
+ */
+export function fraseNoSePudo(resultado, pendientes) {
+  switch (resultado.tipo) {
+    case 'sin-notas':
+      return 'No tienes notas pendientes.'
+    case 'sin-texto':
+      return 'No entendí cuál nota. Intenta de nuevo.'
+    case 'posicion-invalida':
+      return 'No entendí cuál. Puedes decir la primera, la segunda o la última.'
+    case 'fuera-de-rango':
+      return `Solo tienes ${resultado.total === 1 ? 'una nota pendiente' : `${enPalabras(resultado.total)} notas pendientes`}.`
+    case 'ambigua':
+      return (
+        `Hay ${enPalabras(resultado.candidatas.length)} notas parecidas: ` +
+        `${enumerar(resultado.candidatas.map((nota) => sinPuntoFinal(nota.texto)))}. ` +
+        'Dime cuál con un poco más de texto.'
+      )
+    case 'no-encontrada':
+      return `No encontré esa nota. ${fraseNotasPendientes(pendientes)}`
+    default:
+      return 'No pude hacer eso ahora. Intenta de nuevo en un momento.'
+  }
+}

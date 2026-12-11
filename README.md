@@ -18,7 +18,7 @@ el día con música.
 | 0. Endpoint + saludo en es-MX | ✅ funcionando (probado con `simulate-skill`) |
 | 1. Clima de Santa Fe (hoy) | ✅ funcionando (Launch + `ConsultarClimaIntent`) |
 | 2. Notas reales (Blobs) | ✅ leer, agregar por voz y resumen en el Launch |
-| 3. Marcar hechas / borrar | pendiente |
+| 3. Marcar hechas / borrar | ✅ por texto libre o por posición |
 | 4. Pantalla (APL) | pendiente |
 | 5. Pulido de voz y fallbacks | pendiente |
 | 6. Música al cerrar (investigación) | pendiente |
@@ -91,6 +91,49 @@ Intents:
 Formato de lectura: máximo **3 notas** por respuesta (las más nuevas) y, si hay
 más, "Y dos más". El texto se confirma al agregar ("Anotado: …") porque es la
 única forma de detectar si Alexa transcribió mal.
+
+## Completar y borrar (Fase 3)
+
+Dos caminos para decir *cuál* nota, y por eso **cuatro intents**:
+
+| Intent | Slot | Ejemplo |
+|---|---|---|
+| `CompletarPorTextoIntent` | `texto` (`AMAZON.SearchQuery`) | "completé comprar café" |
+| `CompletarPorPosicionIntent` | `posicion` (`PosicionNota`) | "completá la primera" |
+| `BorrarPorTextoIntent` | `texto` (`AMAZON.SearchQuery`) | "borrá la nota del gas" |
+| `BorrarPorPosicionIntent` | `posicion` (`PosicionNota`) | "borrá la última" |
+
+No pueden ser dos slots del mismo intent: `AMAZON.SearchQuery` no se combina con
+otros slots y además el slot de posición necesita un tipo cerrado (`PosicionNota`)
+para que Alexa reconozca "primera/segunda/última". Esa restricción es la que
+explica la tabla.
+
+**Posición:** la lista se lee con las más nuevas primero, así que "la primera" es
+la última que agregaste y "la última" es la más vieja. `PosicionNota` cubre
+primera…quinta y última; un ordinal fuera de rango responde "Solo tienes dos notas
+pendientes" en lugar de fallar.
+
+**Texto:** `src/lib/notas-busqueda.mjs` puntúa cada nota (idéntica = 1, contenida =
+0.9, proporción de palabras en común ≤ 0.8). Detalles que importan:
+
+- Se compara por **palabras**, no por substring, para que "el gas" encuentre
+  "pagar el gas".
+- Se normaliza (minúsculas, sin tildes, sin puntuación): "cafe" = "café". El NLU
+  ya entrega el SearchQuery en minúsculas.
+- Se ignoran artículos y preposiciones ("del", "la", "de"…): "la nota **del**
+  café" encuentra "comprar café de colombia". Sin esto, el caso real fallaba.
+- Si dos notas empatan (misma cantidad de palabras en común), **no se elige una al
+  azar**: se pregunta "Hay dos notas parecidas: … Dime cuál con un poco más de
+  texto". En un borrado, equivocarse es peor que preguntar.
+- Debajo de 0.5 no hay coincidencia y se ofrecen las pendientes actuales.
+
+**Defensa cruzada:** si el camino de texto recibe "la primera", se resuelve por
+posición (el texto libre también acepta ordinales). Evita que "borra la primera"
+termine borrando una nota que casualmente contiene esas palabras.
+
+`marcarHecha` conserva la nota en el documento (`hecha: true`, `hechaEn`) pero deja
+de listarse; `borrarNota` la elimina. Ambas mantienen la clave `sha256(userId)` y
+`consistency: "strong"`, con la misma política de última escritura gana.
 
 ## Seguridad
 
@@ -208,6 +251,10 @@ Ejemplos útiles (el simulador resuelve intent + slot):
 "abre empieza el día y decime el clima"                # ConsultarClimaIntent
 "abre empieza el día y agregá una nota comprar café"   # AgregarNotaIntent
 "abre empieza el día y leéme las notas"                # ConsultarNotasIntent
+"abre empieza el día y completé comprar café"          # CompletarPorTextoIntent
+"abre empieza el día y completá la primera"            # CompletarPorPosicionIntent
+"abre empieza el día y borrá la nota del gas"          # BorrarPorTextoIntent
+"abre empieza el día y borrá la última"                # BorrarPorPosicionIntent
 ```
 
 Ojo: la simulación **escribe en el store de producción** (no en el sandbox de
@@ -218,8 +265,10 @@ Ojo: la simulación **escribe en el store de producción** (no en el sandbox de
 `skill-package/interactionModels/custom/es-MX.json`. Un intent que no está
 declarado ahí nunca dispara su handler, por más que exista en el código.
 
-Hoy: `ConsultarClimaIntent`, `ConsultarNotasIntent`, `AgregarNotaIntent`
-(`AMAZON.SearchQuery`), `Help`, `Cancel` y `Stop`. La invocation name
+Hoy: `ConsultarClimaIntent`, `ConsultarNotasIntent`, `AgregarNotaIntent`,
+`CompletarPorTextoIntent`, `CompletarPorPosicionIntent`, `BorrarPorTextoIntent`,
+`BorrarPorPosicionIntent` (los dos últimos pares usan `AMAZON.SearchQuery` y el
+tipo `PosicionNota`), `Help`, `Cancel` y `Stop`. La invocation name
 `empieza el día` pasó la validación de Amazon (paso `NAME_FREE_INTERACTION_BUILD:
 SUCCEEDED`) y funciona en el Echo real, aunque contiene la conjugación `empieza`
 y el artículo `el`; si algún día falla, la contingencia es `nuevo día` y después

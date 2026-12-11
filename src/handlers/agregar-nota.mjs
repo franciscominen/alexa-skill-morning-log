@@ -1,6 +1,6 @@
 import { fraseCantidadPendientes } from '../lib/notas-voz.mjs'
 import { agregarNota, listarPendientes } from '../services/notas.mjs'
-import { usuarioDe } from './notas.mjs'
+import { usuarioDe } from '../lib/usuario.mjs'
 
 const SIN_TEXTO = 'No entendí qué querés que anote. Intenta de nuevo.'
 const FALLO = 'No pude guardar la nota ahora. Intenta de nuevo en un momento.'

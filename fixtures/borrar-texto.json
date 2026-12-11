@@ -1,0 +1,48 @@
+{
+  "_comentario": "IntentRequest de ejemplo (BorrarPorTextoIntent). IDs ficticios.",
+  "version": "1.0",
+  "session": {
+    "new": false,
+    "sessionId": "amzn1.echo-api.session.ejemplo-0001",
+    "application": {
+      "applicationId": "amzn1.ask.skill.ejemplo-0000"
+    },
+    "attributes": {},
+    "user": {
+      "userId": "amzn1.ask.account.EJEMPLO"
+    }
+  },
+  "context": {
+    "System": {
+      "application": {
+        "applicationId": "amzn1.ask.skill.ejemplo-0000"
+      },
+      "user": {
+        "userId": "amzn1.ask.account.EJEMPLO"
+      },
+      "device": {
+        "deviceId": "amzn1.ask.device.EJEMPLO",
+        "supportedInterfaces": {}
+      },
+      "apiEndpoint": "https://api.amazonalexa.com",
+      "apiAccessToken": "token-de-ejemplo"
+    }
+  },
+  "request": {
+    "type": "IntentRequest",
+    "requestId": "amzn1.echo-api.request.ejemplo-0008",
+    "timestamp": "2026-12-10T12:00:00Z",
+    "locale": "es-MX",
+    "intent": {
+      "name": "BorrarPorTextoIntent",
+      "confirmationStatus": "NONE",
+      "slots": {
+        "texto": {
+          "name": "texto",
+          "value": "la primera",
+          "confirmationStatus": "NONE"
+        }
+      }
+    }
+  }
+}

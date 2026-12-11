@@ -58,3 +58,29 @@ export async function agregarNota(usuarioId, texto) {
   await almacen().setJSON(claveDeUsuario(usuarioId), documento)
   return nota
 }
+
+/**
+ * Marca una nota como hecha. Queda en el documento (historial) pero deja de
+ * aparecer entre las pendientes.
+ */
+export async function marcarHecha(usuarioId, id) {
+  const documento = await leerDocumento(usuarioId)
+  const nota = documento.notas.find((candidata) => candidata.id === id)
+  if (!nota) return null
+
+  nota.hecha = true
+  nota.hechaEn = new Date().toISOString()
+  await almacen().setJSON(claveDeUsuario(usuarioId), documento)
+  return nota
+}
+
+/** Borra la nota definitivamente. Devuelve false si el id no existia. */
+export async function borrarNota(usuarioId, id) {
+  const documento = await leerDocumento(usuarioId)
+  const antes = documento.notas.length
+  documento.notas = documento.notas.filter((nota) => nota.id !== id)
+  if (documento.notas.length === antes) return false
+
+  await almacen().setJSON(claveDeUsuario(usuarioId), documento)
+  return true
+}
