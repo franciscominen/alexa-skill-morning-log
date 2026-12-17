@@ -16,7 +16,7 @@ el día con música.
 | Fase | Estado |
 |---|---|
 | 0. Endpoint + saludo en es-MX | ✅ funcionando (probado con `simulate-skill`) |
-| 1. Clima de Santa Fe (hoy) | ✅ funcionando (Launch + `ConsultarClimaIntent`) |
+| 1. Clima de Santa Fe (hoy) | ✅ veredicto conciso: una idea, un número, un matiz |
 | 2. Notas reales (Blobs) | ✅ leer, agregar por voz y resumen en el Launch |
 | 3. Marcar hechas / borrar | ✅ por texto libre o por posición |
 | 4. Pantalla (APL) | pendiente |
@@ -41,26 +41,59 @@ mover el backend a otro proveedor no obliga a tocar los handlers.
 Fuente: **Open-Meteo** (`https://api.open-meteo.com/v1/forecast`), sin API key.
 Coordenadas de Santa Fe y zona horaria fijas en `src/config.mjs`.
 
-| Pedido | Campo | Uso en la voz |
+| Pedido | Campo | Uso |
 |---|---|---|
-| `current` | `temperature_2m`, `apparent_temperature`, `weather_code` | "ahora hay 29 grados" |
-| `daily` (1 día) | `temperature_2m_max`, `temperature_2m_min`, `precipitation_probability_max` | "máxima de 30 y mínima de 17" |
+| `current` | `temperature_2m`, `apparent_temperature`, `weather_code` | pantalla APL; la voz ya no dice "ahora hay X" |
+| `daily` | `temperature_2m_max` | veredicto térmico y único número hablado |
+| `daily` | `weather_code` | `condicionDia`: más representativo que el código actual a las 7 de la mañana |
+| `hourly` | `temperature_2m` | si la noche baja 10° o más respecto de la tarde |
+| `hourly` | `precipitation_probability` | ubica la lluvia: mañana / tarde / noche / todo el día |
+| `daily` | `precipitation_probability_max` | nivel de lluvia cuando no hay detalle horario |
 | `timezone` | `America/Argentina/Buenos_Aires` | "hoy" en hora de Santa Fe, no UTC |
-| `forecast_days` | `1` | solo hoy (mañana se agrega si lo pedís) |
+
+La voz busca **una idea útil, no un parte meteorológico**: máximo dos oraciones
+y ~20 palabras. Se omiten a propósito la sensación térmica, la mínima y los
+porcentajes (siguen en los datos para la pantalla); se dice la máxima aproximada.
+
+| Máxima | Veredicto |
+|---|---|
+| ≥ 34 | muy caluroso |
+| 29–33 | caluroso |
+| 24–28 | agradable |
+| 18–23 | fresco |
+| 12–17 | frío |
+| < 12 | muy frío |
+
+Lluvia: con ≥70 % → "va a llover"; con 40–69 % → "puede que llueva". Un
+código WMO de lluvia sin probabilidad alta también da "puede que llueva": el
+código dice que llovió en algún momento del día, no que vaya a llover todo el
+día. Con detalle horario se dice cuándo; si las tres franjas superan el umbral,
+"todo el día". La tormenta (WMO 95–99) gana sobre la lluvia. El cielo solo se
+menciona si aporta (nublado, niebla): "despejado" no cambia ninguna decisión.
+
+Ejemplos:
+
+```
+Hoy en Santa Fe estará caluroso, unos 31 grados.
+Hoy en Santa Fe va a llover todo el día, unos 19 grados.
+Hoy en Santa Fe puede que llueva hacia la tarde, unos 26 grados.
+Hoy en Santa Fe estará agradable, unos 28 grados. A la noche refresca.
+```
 
 Diseño:
 
-- `src/services/clima.mjs` devuelve **datos normalizados** (números redondeados + condición),
-  no frases. Así lo testea sin Alexa y la pantalla de la Fase 2 reusa los mismos números.
-- `src/lib/clima-voz.mjs` traduce datos a español neutro: `29 grados ahora, con una
-  máxima de 30 y una mínima de 17`, y agrega `sin probabilidad de lluvia` cuando es 0
-  (evita el "con sin probabilidad").
-- Los códigos WMO se mapean con la tabla oficial de Open-Meteo ("cielo cubierto",
-  "llovizna", "tormenta con granizo", …).
-- **Timeout de 4 s** (`AbortSignal.timeout`): Alexa corta alrededor de 8 s (cifra no
-  oficial), así que la skill siempre alcanza a contestar. Si la API falla o tarda,
-  el saludo sale igual, sin clima ("No pude consultar el clima ahora").
-- La sensación térmica se menciona solo si difiere 3 grados o más; si no, es ruido.
+- `src/services/clima.mjs` devuelve **datos normalizados** (números redondeados,
+  condición y franjas horarias), no frases. Así se testea sin Alexa y la pantalla
+  de la Fase 4 reusa los mismos números.
+- `src/lib/clima-voz.mjs` traduce esos datos a español neutro.
+- `test/clima.test.mjs` cubre bandas, lluvia, refresco nocturno, casos borde y una
+  regla de longitud: ninguna frase supera 20 palabras ni 2 oraciones.
+- **Timeout de 4 s** (`AbortSignal.timeout`): Alexa corta alrededor de 8 s, así
+  que la skill siempre alcanza a contestar. Si la API falla o tarda, el saludo
+  sale igual, sin clima ("No pude consultar el clima ahora").
+- Si falta el detalle horario, `franjas` es `null` y la frase cae al resumen
+  diario; no se inventa el momento de la lluvia.
+
 
 ## Notas (Fase 2)
 
@@ -177,6 +210,7 @@ Un cambio de variable de entorno en Netlify requiere redeploy para tomar efecto.
 npm install
 cp .env.example .env      # ya trae un skill ID ficticio para los fixtures
 netlify dev               # http://localhost:8899
+npm test                  # voz del clima, sin red (node --test)
 ```
 
 ```bash

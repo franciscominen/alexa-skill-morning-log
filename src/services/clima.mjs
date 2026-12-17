@@ -42,15 +42,80 @@ export function describirCondicion(codigo) {
   return CONDICIONES[codigo] ?? null
 }
 
+/** Franjas del dia que usa la voz para ubicar la lluvia y el refresco nocturno. */
+const FRANJAS = {
+  manana: [7, 12],
+  tarde: [13, 18],
+  noche: [19, 23],
+}
+
+const maximo = (valores) => (valores.length ? Math.max(...valores) : null)
+const minimo = (valores) => (valores.length ? Math.min(...valores) : null)
+
+/** Hora local (0-23) de un timestamp de Open-Meteo: "2026-12-11T08:00". */
+const horaDe = (marca) => Number(String(marca).slice(11, 13))
+
+/**
+ * Resume el detalle horario en las franjas que la voz necesita.
+ *
+ * Devuelve null si el detalle viene incompleto: es preferible una frase con los
+ * datos diarios que afirmar "llueve a la tarde" con media serie.
+ */
+function resumirFranjas(horario) {
+  const tiempos = horario?.time
+  const temperaturas = horario?.temperature_2m
+  const lluvias = horario?.precipitation_probability
+  if (!Array.isArray(tiempos) || !Array.isArray(temperaturas)) return null
+
+  /** hora -> { temperatura, lluvia } */
+  const porHora = new Map()
+  tiempos.forEach((marca, indice) => {
+    const hora = horaDe(marca)
+    if (!Number.isInteger(hora) || hora < 0 || hora > 23) return
+    porHora.set(hora, {
+      temperatura: temperaturas[indice],
+      lluvia: lluvias?.[indice] ?? null,
+    })
+  })
+  if (porHora.size < 12) return null
+
+  const valores = (desde, hasta, campo) => {
+    const encontrados = []
+    for (let hora = desde; hora <= hasta; hora++) {
+      const valor = porHora.get(hora)?.[campo]
+      if (typeof valor === 'number') encontrados.push(valor)
+    }
+    return encontrados
+  }
+
+  return {
+    temperaturaTarde: maximo(valores(...FRANJAS.tarde, 'temperatura')),
+    temperaturaNoche: minimo(valores(...FRANJAS.noche, 'temperatura')),
+    lluvia: {
+      manana: maximo(valores(...FRANJAS.manana, 'lluvia')),
+      tarde: maximo(valores(...FRANJAS.tarde, 'lluvia')),
+      noche: maximo(valores(...FRANJAS.noche, 'lluvia')),
+    },
+  }
+}
+
 /**
  * Clima de hoy en Santa Fe. Devuelve datos crudos ya normalizados; la redaccion
  * vive en src/lib/clima-voz.mjs para que otros consumidores (APL, tests) usen
  * los numeros sin depender del texto.
  *
+ * Ademas del resumen diario se pide el detalle horario: con el solo se puede
+ * decir "va a llover todo el dia" o "a la noche refresca" sin mentir.
+ *
  * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number }} [opciones]
  * @returns {Promise<{
- *   temperatura: number, sensacion: number, maxima: number, minima: number,
- *   probabilidadLluvia: number|null, condicion: string|null
+ *   temperatura: number, sensacion: number, maxima: number|null, minima: number|null,
+ *   probabilidadLluvia: number|null, condicion: string|null,
+ *   codigoDia: number|null, condicionDia: string|null,
+ *   franjas: {
+ *     temperaturaTarde: number|null, temperaturaNoche: number|null,
+ *     lluvia: { manana: number|null, tarde: number|null, noche: number|null }
+ *   } | null
  * }>}
  */
 export async function obtenerClimaHoy({ fetchImpl = fetch, timeoutMs = 4000 } = {}) {
@@ -65,6 +130,7 @@ export async function obtenerClimaHoy({ fetchImpl = fetch, timeoutMs = 4000 } = 
     'daily',
     'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code',
   )
+  url.searchParams.set('hourly', 'temperature_2m,precipitation_probability')
   url.searchParams.set('timezone', ZONA_HORARIA)
   url.searchParams.set('forecast_days', '1')
 
@@ -76,6 +142,7 @@ export async function obtenerClimaHoy({ fetchImpl = fetch, timeoutMs = 4000 } = 
   const datos = await respuesta.json()
   const actual = datos?.current
   const diario = datos?.daily
+  const horario = datos?.hourly
 
   if (typeof actual?.temperature_2m !== 'number') {
     throw new Error('open-meteo sin temperatura actual')
@@ -84,6 +151,7 @@ export async function obtenerClimaHoy({ fetchImpl = fetch, timeoutMs = 4000 } = 
   const max = diario?.temperature_2m_max?.[0]
   const min = diario?.temperature_2m_min?.[0]
   const lluvia = diario?.precipitation_probability_max?.[0]
+  const codigoDia = typeof diario?.weather_code?.[0] === 'number' ? diario.weather_code[0] : null
 
   return {
     temperatura: Math.round(actual.temperature_2m),
@@ -95,5 +163,8 @@ export async function obtenerClimaHoy({ fetchImpl = fetch, timeoutMs = 4000 } = 
     minima: typeof min === 'number' ? Math.round(min) : null,
     probabilidadLluvia: typeof lluvia === 'number' ? Math.round(lluvia) : null,
     condicion: describirCondicion(actual.weather_code),
+    codigoDia,
+    condicionDia: describirCondicion(codigoDia),
+    franjas: resumirFranjas(horario),
   }
 }

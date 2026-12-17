@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "netlify dev",
+    "test": "node --test test/*.test.mjs",
     "invoke:launch": "netlify functions:invoke alexa --payload fixtures/launch.json"
   },
   "dependencies": {
