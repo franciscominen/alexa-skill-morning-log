@@ -6,6 +6,7 @@ import { HelpHandler } from './handlers/help.mjs'
 import { AgregarNotaHandler } from './handlers/agregar-nota.mjs'
 import { BorrarPorPosicionHandler, BorrarPorTextoHandler } from './handlers/borrar.mjs'
 import { CompletarPorPosicionHandler, CompletarPorTextoHandler } from './handlers/completar.mjs'
+import { FallbackHandler, NoIntentHandler, SalirHandler } from './handlers/dialogo.mjs'
 import { LaunchHandler } from './handlers/launch.mjs'
 import { NotasHandler } from './handlers/notas.mjs'
 import { ReflectorHandler } from './handlers/reflector.mjs'
@@ -36,6 +37,9 @@ const builder = SkillBuilders.custom()
     BorrarPorTextoHandler,
     BorrarPorPosicionHandler,
     HelpHandler,
+    NoIntentHandler,
+    SalirHandler,
+    FallbackHandler,
     SessionEndedHandler,
     ReflectorHandler, // siempre el ultimo
   )

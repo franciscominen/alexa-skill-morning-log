@@ -1,4 +1,5 @@
 import { fraseClima } from '../lib/clima-voz.mjs'
+import { REPREGUNTA } from '../lib/dialogo-voz.mjs'
 import { fraseNotasPendientes } from '../lib/notas-voz.mjs'
 import { saludoSegunHora } from '../lib/saludo.mjs'
 import { obtenerClimaHoy } from '../services/clima.mjs'
@@ -14,9 +15,9 @@ const SIN_NOTAS = 'No pude leer tus notas ahora.'
  * de la fuente mas lenta, no la suma, y el fallo de una no arrastra a la otra.
  * Alexa corta alrededor de 8 s, asi que esto importa.
  *
- * La respuesta NO incluye `reprompt`, asi que shouldEndSession queda en true:
- * la skill informa y cierra. El ida y vuelta llega en la Fase 3, donde si hara
- * falta reprompt.
+ * La respuesta incluye `reprompt` y shouldEndSession=false: Alexa pregunta si
+ * queres hacer algo y deja el microfono abierto ~8 s, asi se puede encadenar una
+ * accion sin repetir "Alexa". Cada accion vuelve a cerrar la sesion.
  */
 export const LaunchHandler = {
   canHandle(handlerInput) {
@@ -51,6 +52,10 @@ export const LaunchHandler = {
       partes.push(SIN_NOTAS)
     }
 
-    return handlerInput.responseBuilder.speak(partes.join(' ')).getResponse()
+    return handlerInput.responseBuilder
+      .speak(partes.join(' '))
+      .reprompt(REPREGUNTA)
+      .withShouldEndSession(false)
+      .getResponse()
   },
 }

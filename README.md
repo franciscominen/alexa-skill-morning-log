@@ -20,7 +20,7 @@ el día con música.
 | 2. Notas reales (Blobs) | ✅ leer, agregar por voz y resumen en el Launch |
 | 3. Marcar hechas / borrar | ✅ por texto libre o por posición |
 | 4. Pantalla (APL) | pendiente |
-| 5. Pulido de voz y fallbacks | pendiente |
+| 5. Pulido de voz y fallbacks | 🔄 diálogo continuo y fallbacks listos; falta pulido en dispositivo |
 | 6. Música al cerrar (investigación) | pendiente |
 
 ## Arquitectura
@@ -35,6 +35,33 @@ Echo Show  ->  nube de Alexa  ->  POST https://dev--morning-log.netlify.app/alex
 
 `netlify/functions/alexa.mjs` es transporte y seguridad; `src/` es la skill. Así,
 mover el backend a otro proveedor no obliga a tocar los handlers.
+
+## Uso
+
+Una invocación resuelve una acción y puede encadenar una más.
+
+**Frase única** (siempre funciona, sin esperar preguntas):
+
+- "Alexa, abre empieza el día y agregá una nota pagar el gas"
+- "Alexa, abre empieza el día y completá la primera"
+- "Alexa, abre empieza el día y borrá la nota del gas"
+
+**Encadenado** (el Launch y la Ayuda dejan el micrófono abierto):
+
+```
+Vos:   "Alexa, abre empieza el día"
+Echo:  "Buenos días, Pancho. Hoy… No tienes notas pendientes.
+        ¿Quieres agregar, completar o borrar una nota?"     ← espera ~8 s
+Vos:   "Agrega una nota comprar pan"                         ← sin decir "Alexa"
+Echo:  "Anotado: comprar pan. Ahora tienes una nota pendiente."   ← cierra
+```
+
+- **Solo el Launch y la Ayuda** quedan escuchando; cada acción vuelve a cerrar.
+  Para otra acción se invoca de nuevo.
+- Si no decís nada, la sesión se cierra sola (~8 s).
+- "No" → "Listo. Que tengas un buen día." · "cancela"/"para" → "Hasta luego."
+- Un pedido que no se reconoce en la ventana abierta cae en Fallback: dice qué
+  puede hacer y cierra, para no insistir en un loop.
 
 ## Clima (Fase 1)
 
@@ -289,6 +316,8 @@ Ejemplos útiles (el simulador resuelve intent + slot):
 "abre empieza el día y completá la primera"            # CompletarPorPosicionIntent
 "abre empieza el día y borrá la nota del gas"          # BorrarPorTextoIntent
 "abre empieza el día y borrá la última"                # BorrarPorPosicionIntent
+"abre empieza el día y ayuda"                          # Help (deja micro abierto)
+"abre empieza el día y cancela"                        # Cancel (cierra)
 ```
 
 Ojo: la simulación **escribe en el store de producción** (no en el sandbox de
@@ -302,7 +331,9 @@ declarado ahí nunca dispara su handler, por más que exista en el código.
 Hoy: `ConsultarClimaIntent`, `ConsultarNotasIntent`, `AgregarNotaIntent`,
 `CompletarPorTextoIntent`, `CompletarPorPosicionIntent`, `BorrarPorTextoIntent`,
 `BorrarPorPosicionIntent` (los dos últimos pares usan `AMAZON.SearchQuery` y el
-tipo `PosicionNota`), `Help`, `Cancel` y `Stop`. La invocation name
+tipo `PosicionNota`), `Help`, `No`, `Fallback`, `Cancel` y `Stop`. `No` y
+`Fallback` agregados para el diálogo continuo: sin declararlos en el modelo,
+Alexa nunca los manda. La invocation name
 `empieza el día` pasó la validación de Amazon (paso `NAME_FREE_INTERACTION_BUILD:
 SUCCEEDED`) y funciona en el Echo real, aunque contiene la conjugación `empieza`
 y el artículo `el`; si algún día falla, la contingencia es `nuevo día` y después
