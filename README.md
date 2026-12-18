@@ -54,7 +54,7 @@ Una invocación resuelve una acción y puede encadenar una más.
 
 ```
 Vos:   "Alexa, abre qué onda"
-Echo:  "¿Qué onda, Pancho? Buenos días. Hoy… No tienes notas pendientes.
+Echo:  "¿Qué onda Pancho? Buenos días. Hoy… No tienes notas pendientes.
         ¿Quieres agregar, completar o borrar una nota?"     ← espera ~8 s
 Vos:   "Agrega una nota comprar pan"                         ← sin decir "Alexa"
 Echo:  "Anotado: comprar pan. Ahora tienes una nota pendiente."   ← cierra

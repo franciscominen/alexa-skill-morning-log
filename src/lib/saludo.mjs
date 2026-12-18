@@ -22,5 +22,5 @@ export function saludoSegunHora(fecha = new Date()) {
         ? 'Buenas tardes'
         : 'Buenas noches'
 
-  return `¿Qué onda, ${NOMBRE}? ${momentoDelDia}`
+  return `¿Qué onda ${NOMBRE}? ${momentoDelDia}`
 }
