@@ -54,7 +54,7 @@ Una invocación resuelve una acción y puede encadenar una más.
 
 ```
 Vos:   "Alexa, abre qué onda"
-Echo:  "Buenos días, Pancho. Hoy… No tienes notas pendientes.
+Echo:  "¿Qué onda, Pancho? Buenos días. Hoy… No tienes notas pendientes.
         ¿Quieres agregar, completar o borrar una nota?"     ← espera ~8 s
 Vos:   "Agrega una nota comprar pan"                         ← sin decir "Alexa"
 Echo:  "Anotado: comprar pan. Ahora tienes una nota pendiente."   ← cierra
@@ -212,7 +212,7 @@ el Echo Show 11 pero con viewports landscape del hub declarados en el manifiesto
 
 **Qué muestra**
 
-- Columna izquierda: saludo ("Buenas tardes, Pancho"), fecha ("Viernes, 18 de
+- Columna izquierda: saludo ("¿Qué onda, Pancho? Buenas tardes"), fecha ("Viernes, 18 de
   diciembre"), clima de hoy (temperatura actual, condición, máxima y mínima) o el
   aviso "No pude consultar el clima ahora" si falló Open-Meteo, y una ayuda breve.
 - Columna derecha: todas las notas pendientes (no solo las 3 que lee la voz), con

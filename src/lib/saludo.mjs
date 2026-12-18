@@ -2,7 +2,9 @@ import { NOMBRE, ZONA_HORARIA } from '../config.mjs'
 
 /**
  * Saludo segun la hora en Santa Fe (no en la del servidor, que corre en UTC).
- * Alexa lee el resultado, por eso es espanol neutro.
+ * Mexicano y neutro a la vez (sin voseo); Alexa lee el resultado tal cual.
+ * Se devuelve sin punto final: el Launch lo agrega y la pantalla lo usa como
+ * titulo.
  */
 export function saludoSegunHora(fecha = new Date()) {
   const hora = Number(
@@ -13,7 +15,12 @@ export function saludoSegunHora(fecha = new Date()) {
     }).format(fecha),
   )
 
-  if (hora >= 6 && hora < 13) return `Buenos días, ${NOMBRE}`
-  if (hora >= 13 && hora < 21) return `Buenas tardes, ${NOMBRE}`
-  return `Buenas noches, ${NOMBRE}`
+  const momentoDelDia =
+    hora >= 6 && hora < 13
+      ? 'Buenos días'
+      : hora >= 13 && hora < 21
+        ? 'Buenas tardes'
+        : 'Buenas noches'
+
+  return `¿Qué onda, ${NOMBRE}? ${momentoDelDia}`
 }
