@@ -2,7 +2,7 @@ import { servicios } from '../services/index.mjs'
 
 /**
  * El clima se guarda en los atributos de sesion cuando la pantalla ya lo
- * mostro en el Launch. Las acciones por toque (completar, borrar, agregar) lo
+ * mostro en el Launch. Las acciones por toque (completar, agregar) lo
  * reusan: la tarjeta del clima no parpadea ni desaparece si Open-Meteo falla
  * justo en ese toque. Si no hay cache (p. ej. accion por voz directa), se pide.
  */

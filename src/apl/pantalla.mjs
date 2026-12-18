@@ -49,7 +49,6 @@ export function soportaApl(handlerInput) {
  *   notas?: {id:string, texto:string}[]|null,
  *   mensaje?: string,
  *   mostrarAyuda?: boolean,
- *   permiteAgregar?: boolean,
  *   fecha?: Date
  * }} [entrada]
  */
@@ -59,7 +58,6 @@ export function datosPantalla({
   notas = null,
   mensaje = '',
   mostrarAyuda = true,
-  permiteAgregar = true,
   fecha = new Date(),
 } = {}) {
   const lista = Array.isArray(notas) ? notas : null
@@ -102,7 +100,6 @@ export function datosPantalla({
     totalTexto,
     mensaje: escaparTextoApl(mensaje),
     mostrarAyuda: Boolean(mostrarAyuda),
-    permiteAgregar: Boolean(permiteAgregar),
   }
 }
 

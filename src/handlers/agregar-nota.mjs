@@ -5,7 +5,7 @@ import { saludoSegunHora } from '../lib/saludo.mjs'
 import { usuarioDe } from '../lib/usuario.mjs'
 import { servicios } from '../services/index.mjs'
 
-const SIN_TEXTO = 'No entendí qué querés que anote. Intenta de nuevo.'
+const SIN_TEXTO = 'No entendí qué quieres que anote. Intenta de nuevo.'
 const FALLO = 'No pude guardar la nota ahora. Intenta de nuevo en un momento.'
 
 async function sinTexto(handlerInput, conApl) {

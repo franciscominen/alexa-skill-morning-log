@@ -71,6 +71,14 @@ test('FallbackIntent: explica sin repreguntar y cierra', () => {
   cerrar(salida)
 })
 
+test('los textos de dialogo ya no ofrecen borrar', () => {
+  for (const texto of [REPREGUNTA, NO_ENTENDI]) {
+    assert.doesNotMatch(texto, /borr/i)
+  }
+  const salida = HelpHandler.handle(entrada('AMAZON.HelpIntent'))
+  assert.doesNotMatch(salida.speaks[0], /borr/i)
+})
+
 test('Ayuda: deja el microfono abierto con la repregunta', () => {
   const entradaAyuda = entrada('AMAZON.HelpIntent')
   assert.ok(HelpHandler.canHandle(entradaAyuda))

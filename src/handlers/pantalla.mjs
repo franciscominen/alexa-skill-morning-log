@@ -1,6 +1,6 @@
 import { validarAccionPantalla } from '../apl/acciones.mjs'
 import { conPantalla, datosPantalla, mantenerAbiertaEnPantalla } from '../apl/pantalla.mjs'
-import { fraseAnotado, fraseBorrada, fraseCompletada } from '../lib/notas-voz.mjs'
+import { fraseAnotado, fraseCompletada } from '../lib/notas-voz.mjs'
 import { cargarContextoPantalla, climaParaAccion } from '../lib/pantalla-sesion.mjs'
 import { saludoSegunHora } from '../lib/saludo.mjs'
 import { usuarioDe } from '../lib/usuario.mjs'
@@ -97,19 +97,9 @@ export const PantallaHandler = {
       }
 
       const climaPromesa = climaTolerante(handlerInput)
-
-      if (accion.accion === 'completar') {
-        await servicios.marcarHecha(usuarioId, nota.id)
-      } else {
-        const borrada = await servicios.borrarNota(usuarioId, nota.id)
-        if (!borrada) throw new Error('la nota desaparecio antes de borrar')
-      }
-
+      await servicios.marcarHecha(usuarioId, nota.id)
       const restantes = pendientes.filter((candidata) => candidata.id !== nota.id)
-      const mensaje =
-        accion.accion === 'completar'
-          ? fraseCompletada(nota, restantes.length)
-          : fraseBorrada(nota, restantes.length)
+      const mensaje = fraseCompletada(nota, restantes.length)
 
       return responder(handlerInput, { mensaje, notas: restantes, clima: await climaPromesa })
     } catch (error) {

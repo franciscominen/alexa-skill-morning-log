@@ -4,7 +4,6 @@ import { ClimaHandler } from './handlers/clima.mjs'
 import { ErrorHandler } from './handlers/error.mjs'
 import { HelpHandler } from './handlers/help.mjs'
 import { AgregarNotaHandler } from './handlers/agregar-nota.mjs'
-import { BorrarPorPosicionHandler, BorrarPorTextoHandler } from './handlers/borrar.mjs'
 import { CompletarPorPosicionHandler, CompletarPorTextoHandler } from './handlers/completar.mjs'
 import { FallbackHandler, NoIntentHandler, SalirHandler } from './handlers/dialogo.mjs'
 import { LaunchHandler } from './handlers/launch.mjs'
@@ -36,8 +35,6 @@ const builder = SkillBuilders.custom()
     AgregarNotaHandler,
     CompletarPorTextoHandler,
     CompletarPorPosicionHandler,
-    BorrarPorTextoHandler,
-    BorrarPorPosicionHandler,
     HelpHandler,
     NoIntentHandler,
     SalirHandler,

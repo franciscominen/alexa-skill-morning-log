@@ -1,5 +1,5 @@
 import { obtenerClimaHoy } from './clima.mjs'
-import { agregarNota, borrarNota, listarPendientes, marcarHecha } from './notas.mjs'
+import { agregarNota, listarPendientes, marcarHecha } from './notas.mjs'
 
 /**
  * Fachada unica de servicios externos (clima y Blobs).
@@ -13,5 +13,4 @@ export const servicios = {
   listarPendientes,
   agregarNota,
   marcarHecha,
-  borrarNota,
 }

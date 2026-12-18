@@ -12,7 +12,6 @@ import {
   TOKEN_PANTALLA,
 } from '../src/apl/pantalla.mjs'
 import { AgregarNotaHandler } from '../src/handlers/agregar-nota.mjs'
-import { BorrarPorPosicionHandler } from '../src/handlers/borrar.mjs'
 import { ClimaHandler } from '../src/handlers/clima.mjs'
 import { CompletarPorTextoHandler } from '../src/handlers/completar.mjs'
 import { LaunchHandler } from '../src/handlers/launch.mjs'
@@ -20,6 +19,7 @@ import { NotasHandler } from '../src/handlers/notas.mjs'
 import { PantallaHandler } from '../src/handlers/pantalla.mjs'
 import { REPREGUNTA, REPREGUNTA_PANTALLA } from '../src/lib/dialogo-voz.mjs'
 import { servicios } from '../src/services/index.mjs'
+import documento from '../src/apl/pantalla.json' with { type: 'json' }
 
 test.afterEach(() => mock.restoreAll())
 
@@ -141,7 +141,6 @@ test('datosPantalla arma clima, notas numeradas y fecha de Santa Fe', () => {
   ])
   assert.equal(datos.mensaje, 'Listo.')
   assert.equal(datos.mostrarAyuda, true)
-  assert.equal(datos.permiteAgregar, true)
 })
 
 test('datosPantalla representa lista vacia, fallo de notas y fallo de clima', () => {
@@ -196,6 +195,28 @@ test('directivaPantalla solo se crea si el dispositivo soporta APL', () => {
   assert.deepEqual(directiva.document.mainTemplate.parameters, ['pantalla'])
   assert.equal(directiva.datasources.pantalla, datos)
   assert.match(JSON.stringify(directiva.document), /\$\{pantalla\.saludo\}/)
+})
+
+test('APL: el campo de texto y el boton Agregar estan arriba de las notas y no hay Borrar', () => {
+  const derecha = documento.mainTemplate.items[0].item.items[1]
+  assert.equal(derecha.id, 'columnaDerecha')
+
+  const cajaAgregar = derecha.items[1].item
+  assert.equal(cajaAgregar.id, 'cajaAgregar')
+  assert.deepEqual(cajaAgregar.bind, [{ name: 'textoNuevo', value: '' }])
+
+  const fila = cajaAgregar.items[1]
+  const campo = fila.items[0].item
+  assert.equal(campo.type, 'EditText')
+  assert.equal(campo.id, 'campoNota')
+  assert.equal(campo.height, 40)
+  assert.deepEqual(campo.onSubmit[0].arguments, ['agregar', '${event.source.text}'])
+  assert.deepEqual(fila.items[1].onPress[0].arguments, ['agregar', '${textoNuevo}'])
+
+  const texto = JSON.stringify(documento)
+  assert.doesNotMatch(texto, /borrar/i)
+  assert.match(texto, /"text":"Completar"/)
+  assert.doesNotMatch(texto, /"text":"Borrar"/)
 })
 
 test('conPantalla agrega la directiva solo con APL y mantenerAbierta solo con APL', () => {
@@ -367,24 +388,6 @@ test('Completar sin APL: cierra y no manda directiva', async () => {
   assert.equal(estado.speaks[0], 'Listo, completaste: comprar café. Te queda una nota pendiente.')
 })
 
-test('Borrar con APL: actualiza la pantalla y confirma por voz', async () => {
-  const borrar = mock.method(servicios, 'borrarNota', async () => true)
-  mock.method(servicios, 'listarPendientes', async () => [NOTA_1, NOTA_2])
-  const { handlerInput, estado } = crearEntrada({
-    apl: true,
-    atributos: { climaPantalla: clima },
-    request: intent('BorrarPorPosicionIntent', { posicion: { value: 'última' } }),
-  })
-
-  await BorrarPorPosicionHandler.handle(handlerInput)
-
-  const datos = estado.directives[0].datasources.pantalla
-  assert.deepEqual(datos.notas, [{ id: NOTA_1.id, numero: 1, texto: 'comprar café' }])
-  assert.equal(datos.mensaje, 'Listo, borré la última: pagar el gas. Te queda una nota pendiente.')
-  assert.equal(estado.endSession, false)
-  assert.deepEqual(borrar.mock.calls[0].arguments, [USER_ID, NOTA_2.id])
-})
-
 test('Agregar con APL: guarda, muestra la nota nueva y deja la sesion abierta', async () => {
   const agregar = mock.method(servicios, 'agregarNota', async () => NOTA_NUEVA)
   mock.method(servicios, 'listarPendientes', async () => [NOTA_NUEVA, NOTA_1])
@@ -418,7 +421,7 @@ test('Agregar sin texto en APL: avisa en pantalla sin guardar nada', async () =>
 
   assert.equal(agregar.mock.callCount(), 0)
   assert.equal(estado.directives.length, 1)
-  assert.match(estado.directives[0].datasources.pantalla.mensaje, /No entendí qué querés que anote/)
+  assert.match(estado.directives[0].datasources.pantalla.mensaje, /No entendí qué quieres que anote/)
   assert.equal(estado.endSession, false)
 })
 
@@ -446,8 +449,9 @@ test('UserEvent completar: marca la nota por id, confirma y reenvia la pantalla'
   assert.ok(!JSON.stringify(estado).includes(USER_ID), 'la respuesta no debe incluir el userId')
 })
 
-test('UserEvent borrar: borra la nota por id y actualiza la lista', async () => {
-  const borrar = mock.method(servicios, 'borrarNota', async () => true)
+test('UserEvent con accion borrar: ya no modifica notas y avisa', async () => {
+  const marcar = mock.method(servicios, 'marcarHecha', async () => NOTA_1)
+  const agregar = mock.method(servicios, 'agregarNota', async () => NOTA_NUEVA)
   mock.method(servicios, 'listarPendientes', async () => [NOTA_1, NOTA_2])
   const { handlerInput, estado } = crearEntrada({
     apl: true,
@@ -457,10 +461,12 @@ test('UserEvent borrar: borra la nota por id y actualiza la lista', async () => 
 
   await PantallaHandler.handle(handlerInput)
 
+  assert.equal(marcar.mock.callCount(), 0)
+  assert.equal(agregar.mock.callCount(), 0)
+  assert.match(estado.speaks[0], /No pude hacer eso ahora/)
   const datos = estado.directives[0].datasources.pantalla
-  assert.deepEqual(datos.notas, [{ id: NOTA_1.id, numero: 1, texto: 'comprar café' }])
-  assert.equal(estado.speaks[0], 'Listo, borré la nota: pagar el gas. Te queda una nota pendiente.')
-  assert.deepEqual(borrar.mock.calls[0].arguments, [USER_ID, NOTA_2.id])
+  assert.equal(datos.mensaje, estado.speaks[0])
+  assert.equal(datos.notas.length, 2)
   assert.equal(estado.endSession, false)
 })
 
@@ -500,17 +506,17 @@ test('UserEvent con texto vacio: avisa sin guardar y mantiene la pantalla', asyn
 })
 
 test('UserEvent con id invalido: no toca Blobs y avisa', async () => {
-  const borrar = mock.method(servicios, 'borrarNota', async () => true)
+  const marcar = mock.method(servicios, 'marcarHecha', async () => NOTA_1)
   mock.method(servicios, 'listarPendientes', async () => [NOTA_1])
   const { handlerInput, estado } = crearEntrada({
     apl: true,
     atributos: { climaPantalla: clima },
-    request: userEvent(['borrar', 'no-es-un-uuid']),
+    request: userEvent(['completar', 'no-es-un-uuid']),
   })
 
   await PantallaHandler.handle(handlerInput)
 
-  assert.equal(borrar.mock.callCount(), 0)
+  assert.equal(marcar.mock.callCount(), 0)
   assert.match(estado.speaks[0], /No pude hacer eso ahora/)
   assert.equal(estado.directives.length, 1)
   assert.equal(estado.endSession, false)
@@ -533,16 +539,16 @@ test('UserEvent sobre una nota que ya no esta pendiente: refresca sin borrar', a
   assert.equal(estado.endSession, false)
 })
 
-test('UserEvent que falla al escribir: muestra aviso, refresca la lista y no cierra', async () => {
+test('UserEvent que falla al completar: muestra aviso, refresca la lista y no cierra', async () => {
   silenciarWarn()
   mock.method(servicios, 'listarPendientes', async () => [NOTA_1])
-  mock.method(servicios, 'borrarNota', async () => {
+  mock.method(servicios, 'marcarHecha', async () => {
     throw new Error('blobs no responde')
   })
   const { handlerInput, estado } = crearEntrada({
     apl: true,
     atributos: { climaPantalla: clima },
-    request: userEvent(['borrar', NOTA_1.id]),
+    request: userEvent(['completar', NOTA_1.id]),
   })
 
   await PantallaHandler.handle(handlerInput)

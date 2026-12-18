@@ -15,7 +15,7 @@ const invalida = (motivo, accion) => ({ tipo: 'invalida', motivo, accion })
 
 /**
  * @param {unknown} argumentos argumentos del request Alexa.Presentation.APL.UserEvent
- * @returns {{tipo:'ok', accion:'completar'|'borrar', id:string}
+ * @returns {{tipo:'ok', accion:'completar', id:string}
  *   | {tipo:'ok', accion:'agregar', texto:string}
  *   | {tipo:'invalida', motivo:string, accion?:unknown}}
  */
@@ -24,7 +24,7 @@ export function validarAccionPantalla(argumentos) {
 
   const [accion, valor] = argumentos
 
-  if (accion === 'completar' || accion === 'borrar') {
+  if (accion === 'completar') {
     if (typeof valor !== 'string' || !UUID_V4.test(valor)) {
       return invalida('id-invalido', accion)
     }

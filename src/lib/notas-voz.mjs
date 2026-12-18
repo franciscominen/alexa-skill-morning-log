@@ -61,7 +61,7 @@ export function fraseAnotado(nota, cantidad) {
   return `Anotado: ${sinPuntoFinal(nota.texto)}. ${fraseCantidadPendientes(cantidad)}`
 }
 
-/** Cierre despues de completar o borrar. */
+/** Cierre despues de completar. */
 export function fraseRestantes(cantidad) {
   if (cantidad === 0) return 'Ya no tienes notas pendientes.'
   if (cantidad === 1) return 'Te queda una nota pendiente.'
@@ -70,11 +70,6 @@ export function fraseRestantes(cantidad) {
 
 export function fraseCompletada(nota, restantes, { posicion } = {}) {
   const intro = posicion ? `Listo, completaste la ${posicion}: ` : 'Listo, completaste: '
-  return `${intro}${sinPuntoFinal(nota.texto)}. ${fraseRestantes(restantes)}`
-}
-
-export function fraseBorrada(nota, restantes, { posicion } = {}) {
-  const intro = posicion ? `Listo, borré la ${posicion}: ` : 'Listo, borré la nota: '
   return `${intro}${sinPuntoFinal(nota.texto)}. ${fraseRestantes(restantes)}`
 }
 

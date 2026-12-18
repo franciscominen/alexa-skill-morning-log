@@ -81,38 +81,6 @@
           ]
         },
         {
-          "name": "BorrarPorTextoIntent",
-          "slots": [
-            {
-              "name": "texto",
-              "type": "AMAZON.SearchQuery"
-            }
-          ],
-          "samples": [
-            "borrá la nota {texto}",
-            "borra la nota {texto}",
-            "eliminá la nota {texto}",
-            "elimina la nota {texto}",
-            "borrá {texto}"
-          ]
-        },
-        {
-          "name": "BorrarPorPosicionIntent",
-          "slots": [
-            {
-              "name": "posicion",
-              "type": "PosicionNota"
-            }
-          ],
-          "samples": [
-            "borrá la {posicion}",
-            "borra la {posicion}",
-            "eliminá la {posicion}",
-            "elimina la {posicion}",
-            "borrá la {posicion} nota"
-          ]
-        },
-        {
           "name": "AMAZON.CancelIntent",
           "samples": []
         },

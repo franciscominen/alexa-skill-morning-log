@@ -6,7 +6,7 @@
  */
 
 /** Se dice al final del Launch y de la Ayuda: abre el microfono ~8 s. */
-export const REPREGUNTA = '¿Quieres agregar, completar o borrar una nota?'
+export const REPREGUNTA = '¿Quieres agregar o completar una nota?'
 
 /**
  * En dispositivos con pantalla la sesion queda abierta despues de cada accion
@@ -23,4 +23,4 @@ export const DESPEDIDA = 'Hasta luego.'
 
 /** Cuando el reconocimiento no matcheo ningun intent. */
 export const NO_ENTENDI =
-  'No te entendí. Puedes decir: agrega una nota, completa la primera o borra la última.'
+  'No te entendí. Puedes decir: agrega una nota o completa la primera.'

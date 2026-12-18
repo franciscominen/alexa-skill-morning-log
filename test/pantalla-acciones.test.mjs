@@ -5,23 +5,26 @@ import { MAX_TEXTO_NOTA, validarAccionPantalla } from '../src/apl/acciones.mjs'
 
 const ID = '1f0c9c2e-6a1b-4c1e-9f3a-123456789abc'
 
-test('completar y borrar aceptan un UUID valido', () => {
+test('completar acepta un UUID valido', () => {
   assert.deepEqual(validarAccionPantalla(['completar', ID]), {
     tipo: 'ok',
     accion: 'completar',
     id: ID,
   })
-  assert.deepEqual(validarAccionPantalla(['borrar', ID]), {
-    tipo: 'ok',
-    accion: 'borrar',
-    id: ID,
-  })
 })
 
-test('completar y borrar rechazan ids invalidos', () => {
+test('borrar y eliminar ya no son acciones validas', () => {
+  for (const accion of ['borrar', 'eliminar']) {
+    const resultado = validarAccionPantalla([accion, ID])
+    assert.equal(resultado.tipo, 'invalida')
+    assert.equal(resultado.motivo, 'accion-desconocida')
+  }
+})
+
+test('completar rechaza ids invalidos', () => {
   const invalidos = [undefined, null, 123, '', 'nota-1', `${ID}x`, '1f0c9c2e-6a1b-1c1e-9f3a-123456789abc']
   for (const id of invalidos) {
-    const resultado = validarAccionPantalla(['borrar', id])
+    const resultado = validarAccionPantalla(['completar', id])
     assert.equal(resultado.tipo, 'invalida', String(id))
     assert.equal(resultado.motivo, 'id-invalido')
   }

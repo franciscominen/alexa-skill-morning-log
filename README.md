@@ -18,7 +18,7 @@ el día con música.
 | 0. Endpoint + saludo en es-MX | ✅ funcionando (probado con `simulate-skill`) |
 | 1. Clima de Santa Fe (hoy) | ✅ veredicto conciso: una idea, un número, un matiz |
 | 2. Notas reales (Blobs) | ✅ leer, agregar por voz y resumen en el Launch |
-| 3. Marcar hechas / borrar | ✅ por texto libre o por posición |
+| 3. Completar (marcar hechas) | ✅ por texto libre o por posición |
 | 4. Pantalla (APL) | ✅ desplegada (falta probar en el Echo Show 11 real) |
 | 5. Pulido de voz y fallbacks | 🔄 diálogo continuo y fallbacks listos; falta pulido en dispositivo |
 | 6. Música al cerrar (investigación) | pendiente |
@@ -44,7 +44,6 @@ Una invocación resuelve una acción y puede encadenar una más.
 
 - "Alexa, abre qué onda y agregá una nota pagar el gas"
 - "Alexa, abre qué onda y completá la primera"
-- "Alexa, abre qué onda y borrá la nota del gas"
 
 **Invocación directa** (sin verbo; depende de que Alexa reconozca el nombre):
 
@@ -55,7 +54,7 @@ Una invocación resuelve una acción y puede encadenar una más.
 ```
 Vos:   "Alexa, abre qué onda"
 Echo:  "¿Qué onda Pancho? Buenos días. Hoy… No tienes notas pendientes.
-        ¿Quieres agregar, completar o borrar una nota?"     ← espera ~8 s
+        ¿Quieres agregar o completar una nota?"     ← espera ~8 s
 Vos:   "Agrega una nota comprar pan"                         ← sin decir "Alexa"
 Echo:  "Anotado: comprar pan. Ahora tienes una nota pendiente."   ← cierra
 ```
@@ -154,22 +153,20 @@ Intents:
   que condicionan el modelo: máximo un slot SearchQuery por intent, no se puede
   combinar con otros slots, y cada utterance necesita *carrier phrase*
   ("agrega una nota …", "anota que …").
-  Si el slot llega vacío, no se guarda nada: "No entendí qué querés que anote".
+  Si el slot llega vacío, no se guarda nada: "No entendí qué quieres que anote".
 
 Formato de lectura: máximo **3 notas** por respuesta (las más nuevas) y, si hay
 más, "Y dos más". El texto se confirma al agregar ("Anotado: …") porque es la
 única forma de detectar si Alexa transcribió mal.
 
-## Completar y borrar (Fase 3)
+## Completar (Fase 3)
 
-Dos caminos para decir *cuál* nota, y por eso **cuatro intents**:
+Dos caminos para decir *cuál* nota, y por eso **dos intents**:
 
 | Intent | Slot | Ejemplo |
 |---|---|---|
 | `CompletarPorTextoIntent` | `texto` (`AMAZON.SearchQuery`) | "completé comprar café" |
 | `CompletarPorPosicionIntent` | `posicion` (`PosicionNota`) | "completá la primera" |
-| `BorrarPorTextoIntent` | `texto` (`AMAZON.SearchQuery`) | "borrá la nota del gas" |
-| `BorrarPorPosicionIntent` | `posicion` (`PosicionNota`) | "borrá la última" |
 
 No pueden ser dos slots del mismo intent: `AMAZON.SearchQuery` no se combina con
 otros slots y además el slot de posición necesita un tipo cerrado (`PosicionNota`)
@@ -192,16 +189,17 @@ pendientes" en lugar de fallar.
   café" encuentra "comprar café de colombia". Sin esto, el caso real fallaba.
 - Si dos notas empatan (misma cantidad de palabras en común), **no se elige una al
   azar**: se pregunta "Hay dos notas parecidas: … Dime cuál con un poco más de
-  texto". En un borrado, equivocarse es peor que preguntar.
+  texto". Equivocarse al completar es peor que preguntar.
 - Debajo de 0.5 no hay coincidencia y se ofrecen las pendientes actuales.
 
 **Defensa cruzada:** si el camino de texto recibe "la primera", se resuelve por
-posición (el texto libre también acepta ordinales). Evita que "borra la primera"
-termine borrando una nota que casualmente contiene esas palabras.
+posición (el texto libre también acepta ordinales). Evita que "completa la primera"
+termine completando una nota que casualmente contiene esas palabras.
 
 `marcarHecha` conserva la nota en el documento (`hecha: true`, `hechaEn`) pero deja
-de listarse; `borrarNota` la elimina. Ambas mantienen la clave `sha256(userId)` y
-`consistency: "strong"`, con la misma política de última escritura gana.
+de listarse. Completar es la única forma de sacar una nota de pendientes: no hay
+borrado. Mantiene la clave `sha256(userId)` y `consistency: "strong"`, con la
+misma política de última escritura gana.
 
 ## Pantalla APL (Fase 4)
 
@@ -215,16 +213,17 @@ el Echo Show 11 pero con viewports landscape del hub declarados en el manifiesto
 - Columna izquierda: saludo ("¿Qué onda, Pancho? Buenas tardes"), fecha ("Viernes, 18 de
   diciembre"), clima de hoy (temperatura actual, condición, máxima y mínima) o el
   aviso "No pude consultar el clima ahora" si falló Open-Meteo, y una ayuda breve.
-- Columna derecha: todas las notas pendientes (no solo las 3 que lee la voz), con
-  número, texto y botones **Completar** / **Borrar**. Si no hay notas, lo dice; si
-  falló Blobs, muestra un aviso.
-- Al pie, campo de texto (`EditText`) con el teclado en pantalla del Echo Show y
-  botón Listo para agregar una nota sin hablar.
+- Columna derecha: arriba el campo de texto (`EditText`) con el teclado en
+  pantalla del Echo Show, el botón **Agregar** y el botón "listo" del teclado para
+  sumar una nota sin hablar; debajo, todas las notas pendientes (no solo las 3 que
+  lee la voz), con número, texto y botón **Completar**. Si no hay notas, lo dice;
+  si falló Blobs, muestra un aviso.
 
 **Interacción**
 
-- `TouchWrapper` + `SendEvent`: cada botón manda `["completar", id]` o
-  `["borrar", id]`; el campo de texto manda `["agregar", texto]` al enviar.
+- `TouchWrapper` + `SendEvent`: cada botón manda `["completar", id]`; el campo de
+  texto manda `["agregar", texto]` al enviar desde el teclado o al tocar
+  **Agregar**.
 - Todo llega como `Alexa.Presentation.APL.UserEvent` en
   `src/handlers/pantalla.mjs` y se valida antes de tocar Blobs
   (`src/apl/acciones.mjs`): acción conocida, `id` UUID v4, texto no vacío,
@@ -390,8 +389,6 @@ Ejemplos útiles (el simulador resuelve intent + slot):
 "abre qué onda y leéme las notas"                # ConsultarNotasIntent
 "abre qué onda y completé comprar café"          # CompletarPorTextoIntent
 "abre qué onda y completá la primera"            # CompletarPorPosicionIntent
-"abre qué onda y borrá la nota del gas"          # BorrarPorTextoIntent
-"abre qué onda y borrá la última"                # BorrarPorPosicionIntent
 "abre qué onda y ayuda"                          # Help (deja micro abierto)
 "abre qué onda y cancela"                        # Cancel (cierra)
 ```
@@ -410,10 +407,9 @@ directiva `RenderDocument` y los toques se prueban con fixtures locales
 declarado ahí nunca dispara su handler, por más que exista en el código.
 
 Hoy: `ConsultarClimaIntent`, `ConsultarNotasIntent`, `AgregarNotaIntent`,
-`CompletarPorTextoIntent`, `CompletarPorPosicionIntent`, `BorrarPorTextoIntent`,
-`BorrarPorPosicionIntent` (los dos últimos pares usan `AMAZON.SearchQuery` y el
-tipo `PosicionNota`), `Help`, `No`, `Fallback`, `Cancel` y `Stop`. `No` y
-`Fallback` agregados para el diálogo continuo: sin declararlos en el modelo,
+`CompletarPorTextoIntent`, `CompletarPorPosicionIntent` (los dos últimos usan
+`AMAZON.SearchQuery` y el tipo `PosicionNota`), `Help`, `No`, `Fallback`, `Cancel`
+y `Stop`. `No` y `Fallback` agregados para el diálogo continuo: sin declararlos en el modelo,
 Alexa nunca los manda. La invocation name es `qué onda` (el nombre visible sigue
 siendo `Morning Log`): dos palabras, sin artículos ni preposiciones, sin frases de
 lanzamiento y con acento en `qué`, como pide Amazon. Se invoca con "Alexa, abre
