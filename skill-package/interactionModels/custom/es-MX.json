@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "empieza el día",
+      "invocationName": "qué onda",
       "intents": [
         {
           "name": "ConsultarClimaIntent",

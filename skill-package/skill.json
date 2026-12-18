@@ -7,7 +7,8 @@
         "summary": "El clima de Santa Fe y tus notas pendientes, al empezar el día.",
         "description": "Morning Log es una skill personal que, al abrirla por la mañana, te dice el clima de Santa Fe y te lee tus notas pendientes. Podés marcar notas como hechas y agregar nuevas por voz.",
         "examplePhrases": [
-          "Alexa, inicia empieza el día"
+          "Alexa, abre Qué onda",
+          "Alexa, Qué onda"
         ],
         "keywords": [
           "clima",
@@ -18,7 +19,7 @@
       }
     },
     "isAvailableWorldwide": false,
-    "testingInstructions": "Skill personal en modo desarrollo. Decir: Alexa, inicia empieza el día.",
+    "testingInstructions": "Skill personal en modo desarrollo. Decir: Alexa, abre Qué onda (o Alexa, Qué onda).",
     "category": "ORGANIZERS_AND_ASSISTANTS",
     "distributionCountries": [
       "MX",

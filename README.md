@@ -5,7 +5,7 @@ Santa Fe y las notas pendientes, permite completar o agregar notas y ofrece empe
 el día con música.
 
 - **Nombre (display):** Morning Log
-- **Invocation name:** `empieza el día` (aceptado por la validación de Amazon)
+- **Invocation name:** `qué onda` (en el JSON en minúsculas y con acento; se invoca con "Alexa, abre Qué onda" o en forma directa con "Alexa, Qué onda")
 - **Locale:** `es-MX`
 - **Skill ID:** `amzn1.ask.skill.8062363f-d9cd-40b7-a5ac-c29a4c72ca50` (stage `development`)
 - **Backend:** Netlify Functions, sitio `morning-log` (hosting propio)
@@ -42,14 +42,18 @@ Una invocación resuelve una acción y puede encadenar una más.
 
 **Frase única** (siempre funciona, sin esperar preguntas):
 
-- "Alexa, abre empieza el día y agregá una nota pagar el gas"
-- "Alexa, abre empieza el día y completá la primera"
-- "Alexa, abre empieza el día y borrá la nota del gas"
+- "Alexa, abre qué onda y agregá una nota pagar el gas"
+- "Alexa, abre qué onda y completá la primera"
+- "Alexa, abre qué onda y borrá la nota del gas"
+
+**Invocación directa** (sin verbo; depende de que Alexa reconozca el nombre):
+
+- "Alexa, qué onda" → abre la skill (equivale a "Alexa, abre qué onda").
 
 **Encadenado** (el Launch y la Ayuda dejan el micrófono abierto):
 
 ```
-Vos:   "Alexa, abre empieza el día"
+Vos:   "Alexa, abre qué onda"
 Echo:  "Buenos días, Pancho. Hoy… No tienes notas pendientes.
         ¿Quieres agregar, completar o borrar una nota?"     ← espera ~8 s
 Vos:   "Agrega una nota comprar pan"                         ← sin decir "Alexa"
@@ -367,7 +371,7 @@ Reglas aprendidas con SMAPI:
 S=amzn1.ask.skill.8062363f-d9cd-40b7-a5ac-c29a4c72ca50
 ask smapi set-skill-enablement --skill-id $S --stage development
 ask smapi simulate-skill --skill-id $S --stage development \
-  --input-content "abre empieza el día" --device-locale es-MX
+  --input-content "abre qué onda" --device-locale es-MX
 ask smapi get-skill-simulation --skill-id $S --stage development \
   --simulation-id <id>
 ```
@@ -379,16 +383,17 @@ habilitada para tu cuenta (`set-skill-enablement`).
 Ejemplos útiles (el simulador resuelve intent + slot):
 
 ```bash
-"abre empieza el día"                                  # Launch: clima + notas
-"abre empieza el día y decime el clima"                # ConsultarClimaIntent
-"abre empieza el día y agregá una nota comprar café"   # AgregarNotaIntent
-"abre empieza el día y leéme las notas"                # ConsultarNotasIntent
-"abre empieza el día y completé comprar café"          # CompletarPorTextoIntent
-"abre empieza el día y completá la primera"            # CompletarPorPosicionIntent
-"abre empieza el día y borrá la nota del gas"          # BorrarPorTextoIntent
-"abre empieza el día y borrá la última"                # BorrarPorPosicionIntent
-"abre empieza el día y ayuda"                          # Help (deja micro abierto)
-"abre empieza el día y cancela"                        # Cancel (cierra)
+"abre qué onda"                                  # Launch: clima + notas
+"qué onda"                                       # Launch por invocación directa
+"abre qué onda y decime el clima"                # ConsultarClimaIntent
+"abre qué onda y agregá una nota comprar café"   # AgregarNotaIntent
+"abre qué onda y leéme las notas"                # ConsultarNotasIntent
+"abre qué onda y completé comprar café"          # CompletarPorTextoIntent
+"abre qué onda y completá la primera"            # CompletarPorPosicionIntent
+"abre qué onda y borrá la nota del gas"          # BorrarPorTextoIntent
+"abre qué onda y borrá la última"                # BorrarPorPosicionIntent
+"abre qué onda y ayuda"                          # Help (deja micro abierto)
+"abre qué onda y cancela"                        # Cancel (cierra)
 ```
 
 Ojo: la simulación **escribe en el store de producción** (no en el sandbox de
@@ -409,11 +414,13 @@ Hoy: `ConsultarClimaIntent`, `ConsultarNotasIntent`, `AgregarNotaIntent`,
 `BorrarPorPosicionIntent` (los dos últimos pares usan `AMAZON.SearchQuery` y el
 tipo `PosicionNota`), `Help`, `No`, `Fallback`, `Cancel` y `Stop`. `No` y
 `Fallback` agregados para el diálogo continuo: sin declararlos en el modelo,
-Alexa nunca los manda. La invocation name
-`empieza el día` pasó la validación de Amazon (paso `NAME_FREE_INTERACTION_BUILD:
-SUCCEEDED`) y funciona en el Echo real, aunque contiene la conjugación `empieza`
-y el artículo `el`; si algún día falla, la contingencia es `nuevo día` y después
-`mi bitácora`.
+Alexa nunca los manda. La invocation name es `qué onda` (el nombre visible sigue
+siendo `Morning Log`): dos palabras, sin artículos ni preposiciones, sin frases de
+lanzamiento y con acento en `qué`, como pide Amazon. Se invoca con "Alexa, abre
+qué onda" o, en forma directa, con "Alexa, qué onda" (esa forma depende de que
+Alexa reconozca el nombre). Si un cambio futuro de nombre falla la validación de
+Amazon (`NAME_FREE_INTERACTION_BUILD`), hay que corregir el modelo y volver a
+deployar antes de probar.
 
 ## Riesgos conocidos
 
