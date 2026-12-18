@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "netlify dev",
     "test": "node --test test/*.test.mjs",
+    "apl:preview": "node scripts/apl-preview.mjs",
     "invoke:launch": "netlify functions:invoke alexa --payload fixtures/launch.json"
   },
   "dependencies": {

@@ -238,6 +238,37 @@ el Echo Show 11 pero con viewports landscape del hub declarados en el manifiesto
 - Los textos de notas se escapan (`&`, `<`, `>` → entidades) antes de ir al APL,
   porque `Text` interpreta markup simple.
 
+**Estilos y vista previa en la PC**
+
+- Los colores, bordes, paddings y tipografías están centralizados en el bloque
+  `styles` al inicio de `src/apl/pantalla.json`. Cada componente los aplica con
+  `"style": "nombre"`; los estilos pueden heredar con `extends` (por ejemplo
+  `tarjetaClima` y `tarjetaNota` extienden `tarjeta`) y los botones agregan
+  `"when": "${state.pressed}"` con `inheritParentState: true` en el `Frame` y el
+  `Text` del `TouchWrapper`. El layout (direcciones, `grow`, `spacing`,
+  porcentajes) queda inline en cada componente. Para cambiar la paleta o los
+  tamaños alcanza con editar `styles`.
+- Vista previa sin desplegar: https://developer.amazon.com/alexa/console/ask/displays
+  (APL Authoring Tool). En **APL Document** se pega `src/apl/pantalla.json` y en
+  **Data JSON** la salida de:
+
+  ```bash
+  npm run apl:preview -- con-notas             # imprime el JSON
+  npm run apl:preview -- sin-clima --copiar    # ademas lo copia al portapapeles (pbcopy)
+  ```
+
+  Escenarios: `con-notas` (default), `con-mensaje`, `vacia`, `sin-clima`,
+  `sin-notas`. Los datos los arma `datosPantalla()` (el mismo código que el
+  backend), así que el preview respeta el escapado y la forma real del data
+  source. El authoring tool es solo para probar estilos: no guardar ni desplegar
+  desde ahí; la fuente de verdad es `src/apl/pantalla.json` local.
+- `scripts/apl-preview.mjs` no toca Blobs ni la red: solo importa `datosPantalla`
+  y serializa datos de ejemplo. Tampoco corre los handlers del backend, así que
+  los toques en el preview no actualizan la lista.
+- El APL viaja en la respuesta del backend: un cambio de estilos se publica con
+  `netlify deploy --alias dev` (no con `ask deploy`, que es solo metadata/modelo).
+  La validación final de teclado y toques es en el Echo Show 11.
+
 **Privacidad de la pantalla:** el data source solo lleva saludo, fecha, clima,
 textos de notas, IDs internos de nota, totales y mensajes. Nunca `userId`,
 `deviceId`, `apiAccessToken` ni credenciales. El render de prueba local verifica

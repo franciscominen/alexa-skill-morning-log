@@ -219,6 +219,58 @@ test('APL: el campo de texto y el boton Agregar estan arriba de las notas y no h
   assert.doesNotMatch(texto, /"text":"Borrar"/)
 })
 
+function recorrerObjetos(nodo, visitar) {
+  if (Array.isArray(nodo)) {
+    for (const hijo of nodo) recorrerObjetos(hijo, visitar)
+    return
+  }
+  if (!nodo || typeof nodo !== 'object') return
+  visitar(nodo)
+  for (const valor of Object.values(nodo)) recorrerObjetos(valor, visitar)
+}
+
+test('APL: los estilos referenciados existen, heredan bien y los botones tienen estado pressed', () => {
+  const estilos = documento.styles
+  assert.ok(estilos && typeof estilos === 'object')
+
+  for (const [nombre, estilo] of Object.entries(estilos)) {
+    assert.ok(Array.isArray(estilo.values) && estilo.values.length > 0, `${nombre} sin values`)
+    const padres = estilo.extends ?? estilo.extend ?? []
+    for (const padre of [].concat(padres)) {
+      assert.ok(Object.hasOwn(estilos, padre), `${nombre} extiende un estilo inexistente: ${padre}`)
+    }
+  }
+
+  const referenciados = new Set()
+  recorrerObjetos(documento.mainTemplate, (nodo) => {
+    for (const nombre of [].concat(nodo.style ?? []).filter(Boolean)) {
+      referenciados.add(nombre)
+      assert.ok(Object.hasOwn(estilos, nombre), `estilo inexistente: ${nombre}`)
+    }
+  })
+  assert.ok(referenciados.has('fondoApp'))
+  assert.ok(referenciados.has('campoTexto'))
+  assert.ok(referenciados.has('boton'))
+
+  // Botones: el TouchWrapper marca pressed y el Frame/Text lo heredan.
+  const derecha = documento.mainTemplate.items[0].item.items[1]
+  const botonAgregar = derecha.items[1].item.items[1].items[1].item
+  assert.equal(botonAgregar.style, 'boton')
+  assert.equal(botonAgregar.inheritParentState, true)
+  assert.equal(botonAgregar.item.style, 'textoBoton')
+  assert.equal(botonAgregar.item.inheritParentState, true)
+
+  const botonCompletar = derecha.items[3].items[0].items[0].item.items[2].item
+  assert.equal(botonCompletar.style, 'boton')
+  assert.equal(botonCompletar.inheritParentState, true)
+  assert.equal(botonCompletar.item.style, 'textoBotonNota')
+  assert.equal(botonCompletar.item.inheritParentState, true)
+
+  assert.ok(estilos.boton.values.some((valor) => valor.when === '${state.pressed}'))
+  assert.ok(estilos.textoBoton.values.some((valor) => valor.when === '${state.pressed}'))
+  assert.equal(estilos.textoBotonNota.extends, 'textoBoton')
+})
+
 test('conPantalla agrega la directiva solo con APL y mantenerAbierta solo con APL', () => {
   const datos = datosPantalla({ saludo: 'Hola', clima, notas: [] })
 
