@@ -9,6 +9,7 @@ import { CompletarPorPosicionHandler, CompletarPorTextoHandler } from './handler
 import { FallbackHandler, NoIntentHandler, SalirHandler } from './handlers/dialogo.mjs'
 import { LaunchHandler } from './handlers/launch.mjs'
 import { NotasHandler } from './handlers/notas.mjs'
+import { PantallaHandler } from './handlers/pantalla.mjs'
 import { ReflectorHandler } from './handlers/reflector.mjs'
 import { SessionEndedHandler } from './handlers/session-ended.mjs'
 
@@ -29,6 +30,7 @@ const skillId = (process.env.ALEXA_SKILL_ID ?? '').trim()
 const builder = SkillBuilders.custom()
   .addRequestHandlers(
     LaunchHandler,
+    PantallaHandler,
     ClimaHandler,
     NotasHandler,
     AgregarNotaHandler,

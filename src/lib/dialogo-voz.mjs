@@ -8,6 +8,13 @@
 /** Se dice al final del Launch y de la Ayuda: abre el microfono ~8 s. */
 export const REPREGUNTA = '¿Quieres agregar, completar o borrar una nota?'
 
+/**
+ * En dispositivos con pantalla la sesion queda abierta despues de cada accion
+ * para poder tocar varias notas seguidas. En dispositivos sin pantalla las
+ * acciones siguen cerrando la sesion.
+ */
+export const REPREGUNTA_PANTALLA = '¿Quieres hacer algo más?'
+
 /** Respuesta a "no" cuando la skill pregunto algo. */
 export const DESPEDIDA_NO = 'Listo. Que tengas un buen día.'
 

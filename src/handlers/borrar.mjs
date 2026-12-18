@@ -1,31 +1,64 @@
+import { conPantalla, datosPantalla, mantenerAbiertaEnPantalla, soportaApl } from '../apl/pantalla.mjs'
 import { fraseBorrada, fraseNoSePudo } from '../lib/notas-voz.mjs'
+import { cargarContextoPantalla, climaParaAccion } from '../lib/pantalla-sesion.mjs'
 import { resolverPorSlots } from '../lib/resolver-nota.mjs'
+import { saludoSegunHora } from '../lib/saludo.mjs'
 import { usuarioDe } from '../lib/usuario.mjs'
-import { borrarNota, listarPendientes } from '../services/notas.mjs'
+import { servicios } from '../services/index.mjs'
 
 const FALLO = 'No pude actualizar tus notas ahora. Intenta de nuevo en un momento.'
 
-async function borrar(handlerInput) {
-  const usuarioId = usuarioDe(handlerInput)
-  const pendientes = await listarPendientes(usuarioId)
+const climaTolerante = (handlerInput) =>
+  climaParaAccion(handlerInput).catch((error) => {
+    console.warn(JSON.stringify({ stage: 'clima', resultado: 'sin datos', message: error?.message }))
+    return null
+  })
+
+async function borrar(handlerInput, usuarioId) {
+  const conApl = soportaApl(handlerInput)
+  const pendientes = await servicios.listarPendientes(usuarioId)
   const { resultado, origen, etiqueta } = resolverPorSlots(
     pendientes,
     handlerInput.requestEnvelope.request.intent?.slots,
   )
 
   if (resultado.tipo !== 'ok') {
-    return handlerInput.responseBuilder.speak(fraseNoSePudo(resultado, pendientes)).getResponse()
+    const mensaje = fraseNoSePudo(resultado, pendientes)
+    const builder = handlerInput.responseBuilder.speak(mensaje)
+    if (conApl) {
+      const clima = await climaTolerante(handlerInput)
+      conPantalla(
+        handlerInput,
+        builder,
+        datosPantalla({ saludo: saludoSegunHora(), clima, notas: pendientes, mensaje }),
+      )
+      mantenerAbiertaEnPantalla(handlerInput, builder)
+    }
+    return builder.getResponse()
   }
 
-  await borrarNota(usuarioId, resultado.nota.id)
+  const climaPromesa = conApl ? climaTolerante(handlerInput) : Promise.resolve(null)
+  await servicios.borrarNota(usuarioId, resultado.nota.id)
+  const restantes = pendientes.filter((nota) => nota.id !== resultado.nota.id)
+  const mensaje = fraseBorrada(resultado.nota, restantes.length, {
+    posicion: origen === 'posicion' ? etiqueta : undefined,
+  })
 
-  return handlerInput.responseBuilder
-    .speak(
-      fraseBorrada(resultado.nota, pendientes.length - 1, {
-        posicion: origen === 'posicion' ? etiqueta : undefined,
+  const builder = handlerInput.responseBuilder.speak(mensaje)
+  if (conApl) {
+    conPantalla(
+      handlerInput,
+      builder,
+      datosPantalla({
+        saludo: saludoSegunHora(),
+        clima: await climaPromesa,
+        notas: restantes,
+        mensaje,
       }),
     )
-    .getResponse()
+    mantenerAbiertaEnPantalla(handlerInput, builder)
+  }
+  return builder.getResponse()
 }
 
 function crearHandler(nombreIntent) {
@@ -35,13 +68,30 @@ function crearHandler(nombreIntent) {
       return request.type === 'IntentRequest' && request.intent.name === nombreIntent
     },
     async handle(handlerInput) {
+      let usuarioId
       try {
-        return await borrar(handlerInput)
+        usuarioId = usuarioDe(handlerInput)
+        return await borrar(handlerInput, usuarioId)
       } catch (error) {
         console.warn(
           JSON.stringify({ stage: 'borrar', resultado: 'fallo', message: error?.message }),
         )
-        return handlerInput.responseBuilder.speak(FALLO).getResponse()
+        const builder = handlerInput.responseBuilder.speak(FALLO)
+        if (soportaApl(handlerInput)) {
+          const contexto = await cargarContextoPantalla(handlerInput, usuarioId)
+          conPantalla(
+            handlerInput,
+            builder,
+            datosPantalla({
+              saludo: saludoSegunHora(),
+              clima: contexto.clima,
+              notas: contexto.notas,
+              mensaje: FALLO,
+            }),
+          )
+          mantenerAbiertaEnPantalla(handlerInput, builder)
+        }
+        return builder.getResponse()
       }
     },
   }

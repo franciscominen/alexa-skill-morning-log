@@ -19,7 +19,7 @@ el día con música.
 | 1. Clima de Santa Fe (hoy) | ✅ veredicto conciso: una idea, un número, un matiz |
 | 2. Notas reales (Blobs) | ✅ leer, agregar por voz y resumen en el Launch |
 | 3. Marcar hechas / borrar | ✅ por texto libre o por posición |
-| 4. Pantalla (APL) | pendiente |
+| 4. Pantalla (APL) | ✅ desplegada (falta probar en el Echo Show 11 real) |
 | 5. Pulido de voz y fallbacks | 🔄 diálogo continuo y fallbacks listos; falta pulido en dispositivo |
 | 6. Música al cerrar (investigación) | pendiente |
 
@@ -58,7 +58,11 @@ Echo:  "Anotado: comprar pan. Ahora tienes una nota pendiente."   ← cierra
 
 - **Solo el Launch y la Ayuda** quedan escuchando; cada acción vuelve a cerrar.
   Para otra acción se invoca de nuevo.
-- Si no decís nada, la sesión se cierra sola (~8 s).
+- **Con pantalla APL (Echo Show)** las acciones también dejan la sesión abierta con
+  un reprompt corto ("¿Quieres hacer algo más?"), así se encadenan varias notas o
+  se tocan botones en la pantalla sin volver a invocar la skill.
+- Si no decís nada, la sesión se cierra sola (~8 s). En la pantalla, cuando la
+  sesión se cierra, los toques dejan de responder hasta reabrir la skill.
 - "No" → "Listo. Que tengas un buen día." · "cancela"/"para" → "Hasta luego."
 - Un pedido que no se reconoce en la ventana abierta cae en Fallback: dice qué
   puede hacer y cierra, para no insistir en un loop.
@@ -195,6 +199,56 @@ termine borrando una nota que casualmente contiene esas palabras.
 de listarse; `borrarNota` la elimina. Ambas mantienen la clave `sha256(userId)` y
 `consistency: "strong"`, con la misma política de última escritura gana.
 
+## Pantalla APL (Fase 4)
+
+Un único documento responsive `src/apl/pantalla.json` (APL `2024.3`), pensado para
+el Echo Show 11 pero con viewports landscape del hub declarados en el manifiesto
+(`ALEXA_PRESENTATION_APL`). Se manda inline en la directiva
+`Alexa.Presentation.APL.RenderDocument` con un solo data source, `pantalla`.
+
+**Qué muestra**
+
+- Columna izquierda: saludo ("Buenas tardes, Pancho"), fecha ("Viernes, 18 de
+  diciembre"), clima de hoy (temperatura actual, condición, máxima y mínima) o el
+  aviso "No pude consultar el clima ahora" si falló Open-Meteo, y una ayuda breve.
+- Columna derecha: todas las notas pendientes (no solo las 3 que lee la voz), con
+  número, texto y botones **Completar** / **Borrar**. Si no hay notas, lo dice; si
+  falló Blobs, muestra un aviso.
+- Al pie, campo de texto (`EditText`) con el teclado en pantalla del Echo Show y
+  botón Listo para agregar una nota sin hablar.
+
+**Interacción**
+
+- `TouchWrapper` + `SendEvent`: cada botón manda `["completar", id]` o
+  `["borrar", id]`; el campo de texto manda `["agregar", texto]` al enviar.
+- Todo llega como `Alexa.Presentation.APL.UserEvent` en
+  `src/handlers/pantalla.mjs` y se valida antes de tocar Blobs
+  (`src/apl/acciones.mjs`): acción conocida, `id` UUID v4, texto no vacío,
+  recortado y de hasta **200 caracteres**.
+- Después de cada acción se reenvía el documento completo con un banner de
+  confirmación (o de error) y se responde en voz. En pantalla la sesión sigue
+  abierta con reprompt "¿Quieres hacer algo más?"; `No`, `Cancel`, `Stop` y
+  `Fallback` cierran. Sin APL el comportamiento de voz no cambia.
+- El clima del Launch queda cacheado en los atributos de sesión
+  (`climaPantalla`): los toques lo reusan para que la tarjeta no parpadee ni
+  desaparezca si Open-Meteo falla justo en ese toque. Si no hay caché, se pide.
+- Los textos de notas se escapan (`&`, `<`, `>` → entidades) antes de ir al APL,
+  porque `Text` interpreta markup simple.
+
+**Privacidad de la pantalla:** el data source solo lleva saludo, fecha, clima,
+textos de notas, IDs internos de nota, totales y mensajes. Nunca `userId`,
+`deviceId`, `apiAccessToken` ni credenciales. El render de prueba local verifica
+que la respuesta no contenga el `userId` del fixture.
+
+**Límites de la fase**
+
+- La pantalla solo existe durante la sesión de la skill (se refresca en cada
+  request); no hay widget en la pantalla de inicio ni sincronización con las
+  listas nativas ("Tareas"/"Compras"). Ambas cosas requieren skill certificada o
+  APIs discontinuadas, por eso quedan fuera de una skill dev-only.
+- El teclado en pantalla con `es-MX` y el timeout exacto de toques tras cerrar la
+  sesión se validan en el Echo Show 11 real.
+
 ## Seguridad
 
 El endpoint es público (obligatorio: Alexa no puede autenticarse contra él). La
@@ -236,19 +290,36 @@ Un cambio de variable de entorno en Netlify requiere redeploy para tomar efecto.
 ```bash
 npm install
 cp .env.example .env      # ya trae un skill ID ficticio para los fixtures
-netlify dev               # http://localhost:8899
-npm test                  # voz del clima, sin red (node --test)
+netlify dev               # http://localhost:8888
+npm test                  # lógica y handlers, sin red (node --test)
 ```
 
 ```bash
-curl -s -X POST http://localhost:8899/alexa \
+curl -s -X POST http://localhost:8888/alexa \
   -H 'content-type: application/json' \
   --data-binary @fixtures/launch.json
+
+# Simula un dispositivo con APL: la respuesta debe traer RenderDocument
+curl -s -X POST http://localhost:8888/alexa \
+  -H 'content-type: application/json' \
+  --data-binary @fixtures/launch-apl.json
+
+# Simula un toque/envío de texto desde la pantalla (requiere una nota real del sandbox)
+curl -s -X POST http://localhost:8888/alexa \
+  -H 'content-type: application/json' \
+  --data-binary @fixtures/apl-agregar.json
 ```
 
 Los fixtures usan IDs ficticios. Para depurar un caso real, copiar el request
 desde **Skill I/O** del simulador y guardarlo como fixture (revisar que no queden
-datos personales antes de commitear).
+datos personales antes de commitear). La respuesta cruda puede traer tokens:
+filtrar con `jq` o inspeccionar solo campos concretos, nunca pegarla completa en
+un chat o issue.
+
+`fixtures/launch.json` no declara `Alexa.Presentation.APL` (prueba el camino de
+voz sin pantalla); `fixtures/launch-apl.json` sí lo declara y devuelve clima,
+notas y directiva APL. `fixtures/apl-agregar.json` es un `UserEvent` de ejemplo
+para el sandbox local.
 
 ## Deploy
 
@@ -323,6 +394,11 @@ Ejemplos útiles (el simulador resuelve intent + slot):
 Ojo: la simulación **escribe en el store de producción** (no en el sandbox de
 `netlify dev`). Las notas que agregues por ahí quedan de verdad.
 
+La simulación de voz **no valida la pantalla APL**: sirve para comprobar que el
+endpoint, el modelo y la respuesta hablada funcionan en producción, pero la
+directiva `RenderDocument` y los toques se prueban con fixtures locales
+(`launch-apl.json`) y, en definitiva, en el Echo Show 11 real.
+
 ## Modelo de interacción
 
 `skill-package/interactionModels/custom/es-MX.json`. Un intent que no está
@@ -341,7 +417,15 @@ y el artículo `el`; si algún día falla, la contingencia es `nuevo día` y des
 
 ## Riesgos conocidos
 
-- `ALEXA_PRESENTATION_APL` debe declararse en el manifiesto (Fase 2) y la skill
-  debe funcionar solo con voz si el dispositivo no la soporta.
+- `ALEXA_PRESENTATION_APL` está declarado en el manifiesto y desplegado. La skill
+  funciona solo con voz si el dispositivo no soporta APL; el render visual, el
+  teclado en pantalla (`es-MX`) y el timeout de toques quedan por validar en el
+  Echo Show 11 real.
 - El endpoint apunta al alias `dev`; para publicar hay que cambiar el `uri` del
   manifiesto a producción.
+- Las notas desde la pantalla se validan en el backend (UUID v4 y texto de hasta
+  200 caracteres), pero un `UserEvent` solo se acepta durante una sesión abierta:
+  pasados unos segundos de inactividad, hay que reabrir la skill para tocar de
+  nuevo.
+- No hay widget en la pantalla de inicio ni sincronización con listas nativas:
+  requieren skill certificada/publicada o APIs discontinuadas.

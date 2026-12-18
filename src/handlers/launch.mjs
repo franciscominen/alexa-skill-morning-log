@@ -1,9 +1,10 @@
+import { conPantalla, datosPantalla, soportaApl } from '../apl/pantalla.mjs'
 import { fraseClima } from '../lib/clima-voz.mjs'
 import { REPREGUNTA } from '../lib/dialogo-voz.mjs'
 import { fraseNotasPendientes } from '../lib/notas-voz.mjs'
+import { climaFrescoParaPantalla } from '../lib/pantalla-sesion.mjs'
 import { saludoSegunHora } from '../lib/saludo.mjs'
-import { obtenerClimaHoy } from '../services/clima.mjs'
-import { listarPendientes } from '../services/notas.mjs'
+import { servicios } from '../services/index.mjs'
 
 const SIN_CLIMA = 'No pude consultar el clima ahora.'
 const SIN_NOTAS = 'No pude leer tus notas ahora.'
@@ -17,7 +18,9 @@ const SIN_NOTAS = 'No pude leer tus notas ahora.'
  *
  * La respuesta incluye `reprompt` y shouldEndSession=false: Alexa pregunta si
  * queres hacer algo y deja el microfono abierto ~8 s, asi se puede encadenar una
- * accion sin repetir "Alexa". Cada accion vuelve a cerrar la sesion.
+ * accion sin repetir "Alexa". En dispositivos con APL ademas se manda la
+ * pantalla (clima + notas) y el clima queda cacheado en la sesion para los
+ * toques siguientes.
  */
 export const LaunchHandler = {
   canHandle(handlerInput) {
@@ -26,10 +29,11 @@ export const LaunchHandler = {
   async handle(handlerInput) {
     const saludo = saludoSegunHora()
     const usuarioId = handlerInput.requestEnvelope.context?.System?.user?.userId
+    const conApl = soportaApl(handlerInput)
 
     const [clima, notas] = await Promise.allSettled([
-      obtenerClimaHoy(),
-      usuarioId ? listarPendientes(usuarioId) : Promise.reject(new Error('request sin userId')),
+      conApl ? climaFrescoParaPantalla(handlerInput) : servicios.obtenerClimaHoy(),
+      usuarioId ? servicios.listarPendientes(usuarioId) : Promise.reject(new Error('request sin userId')),
     ])
 
     const partes = [`${saludo}.`]
@@ -52,10 +56,23 @@ export const LaunchHandler = {
       partes.push(SIN_NOTAS)
     }
 
-    return handlerInput.responseBuilder
+    const builder = handlerInput.responseBuilder
       .speak(partes.join(' '))
       .reprompt(REPREGUNTA)
       .withShouldEndSession(false)
-      .getResponse()
+
+    if (conApl) {
+      conPantalla(
+        handlerInput,
+        builder,
+        datosPantalla({
+          saludo,
+          clima: clima.status === 'fulfilled' ? clima.value : null,
+          notas: notas.status === 'fulfilled' ? notas.value : null,
+        }),
+      )
+    }
+
+    return builder.getResponse()
   },
 }

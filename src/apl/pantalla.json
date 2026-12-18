@@ -1,0 +1,486 @@
+{
+  "type": "APL",
+  "version": "2024.3",
+  "theme": "dark",
+  "description": "Morning Log: clima, notas pendientes y acciones por toque o teclado.",
+  "mainTemplate": {
+    "parameters": [
+      "pantalla"
+    ],
+    "items": [
+      {
+        "type": "Frame",
+        "id": "raiz",
+        "width": "100vw",
+        "height": "100vh",
+        "background": "#0B1220",
+        "paddingLeft": 36,
+        "paddingRight": 36,
+        "paddingTop": 30,
+        "paddingBottom": 26,
+        "item": {
+          "type": "Container",
+          "direction": "row",
+          "width": "100%",
+          "height": "100%",
+          "items": [
+            {
+              "type": "Container",
+              "id": "columnaIzquierda",
+              "width": "32%",
+              "height": "100%",
+              "justifyContent": "spaceBetween",
+              "items": [
+                {
+                  "type": "Container",
+                  "width": "100%",
+                  "items": [
+                    {
+                      "type": "Text",
+                      "text": "MORNING LOG",
+                      "fontSize": 14,
+                      "fontWeight": "bold",
+                      "letterSpacing": 2,
+                      "color": "#47D7AC"
+                    },
+                    {
+                      "type": "Text",
+                      "text": "${pantalla.saludo}",
+                      "fontSize": 32,
+                      "fontWeight": "bold",
+                      "color": "#F5F7FA",
+                      "maxLines": 2,
+                      "spacing": 8
+                    },
+                    {
+                      "type": "Text",
+                      "text": "${pantalla.fecha}",
+                      "fontSize": 18,
+                      "color": "#9FB2C8",
+                      "spacing": 4
+                    },
+                    {
+                      "type": "Frame",
+                      "when": "${pantalla.tieneClima}",
+                      "width": "100%",
+                      "background": "#16243A",
+                      "borderColor": "#243A57",
+                      "borderWidth": 1,
+                      "borderRadius": 24,
+                      "paddingLeft": 24,
+                      "paddingRight": 24,
+                      "paddingTop": 20,
+                      "paddingBottom": 20,
+                      "spacing": 22,
+                      "item": {
+                        "type": "Container",
+                        "width": "100%",
+                        "items": [
+                          {
+                            "type": "Container",
+                            "direction": "row",
+                            "alignItems": "center",
+                            "width": "100%",
+                            "items": [
+                              {
+                                "type": "Text",
+                                "text": "Santa Fe",
+                                "fontSize": 18,
+                                "color": "#9FB2C8",
+                                "grow": 1
+                              },
+                              {
+                                "type": "Text",
+                                "text": "HOY",
+                                "fontSize": 12,
+                                "fontWeight": "bold",
+                                "letterSpacing": 1,
+                                "color": "#47D7AC"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "Text",
+                            "text": "${pantalla.clima.actual}",
+                            "fontSize": 68,
+                            "fontWeight": "bold",
+                            "color": "#F5F7FA",
+                            "spacing": 2
+                          },
+                          {
+                            "type": "Text",
+                            "text": "${pantalla.clima.condicion}",
+                            "fontSize": 20,
+                            "color": "#D7E3F0",
+                            "maxLines": 2,
+                            "spacing": 2
+                          },
+                          {
+                            "type": "Container",
+                            "direction": "row",
+                            "width": "100%",
+                            "items": [
+                              {
+                                "type": "Text",
+                                "when": "${pantalla.clima.maxima != ''}",
+                                "text": "${pantalla.clima.maxima}",
+                                "fontSize": 16,
+                                "color": "#9FB2C8"
+                              },
+                              {
+                                "type": "Text",
+                                "when": "${pantalla.clima.minima != ''}",
+                                "text": "${pantalla.clima.minima}",
+                                "fontSize": 16,
+                                "color": "#9FB2C8",
+                                "spacing": 16
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Frame",
+                      "when": "${pantalla.sinClima}",
+                      "width": "100%",
+                      "background": "#1B2433",
+                      "borderColor": "#34465C",
+                      "borderWidth": 1,
+                      "borderRadius": 18,
+                      "paddingLeft": 20,
+                      "paddingRight": 20,
+                      "paddingTop": 16,
+                      "paddingBottom": 16,
+                      "spacing": 18,
+                      "item": {
+                        "type": "Text",
+                        "text": "No pude consultar el clima ahora.",
+                        "fontSize": 17,
+                        "color": "#C9D5E3",
+                        "maxLines": 2
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "Text",
+                  "when": "${pantalla.mostrarAyuda}",
+                  "text": "Toca Completar o Borrar en una nota. También puedes escribir una nueva abajo o hablar.",
+                  "fontSize": 15,
+                  "color": "#7E93AA",
+                  "maxLines": 3,
+                  "spacing": 16
+                }
+              ]
+            },
+            {
+              "type": "Container",
+              "id": "columnaDerecha",
+              "grow": 1,
+              "height": "100%",
+              "justifyContent": "spaceBetween",
+              "items": [
+                {
+                  "type": "Container",
+                  "width": "100%",
+                  "grow": 1,
+                  "items": [
+                    {
+                      "type": "Container",
+                      "direction": "row",
+                      "alignItems": "center",
+                      "width": "100%",
+                      "items": [
+                        {
+                          "type": "Text",
+                          "text": "Notas pendientes",
+                          "fontSize": 26,
+                          "fontWeight": "bold",
+                          "color": "#F5F7FA",
+                          "grow": 1
+                        },
+                        {
+                          "type": "Text",
+                          "text": "${pantalla.totalTexto}",
+                          "fontSize": 17,
+                          "fontWeight": "bold",
+                          "color": "#47D7AC"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Frame",
+                      "when": "${pantalla.mensaje != ''}",
+                      "width": "100%",
+                      "background": "#123B32",
+                      "borderColor": "#245B4C",
+                      "borderWidth": 1,
+                      "borderRadius": 12,
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "paddingTop": 10,
+                      "paddingBottom": 10,
+                      "spacing": 10,
+                      "item": {
+                        "type": "Text",
+                        "text": "${pantalla.mensaje}",
+                        "fontSize": 17,
+                        "color": "#BDF5E1",
+                        "maxLines": 2
+                      }
+                    },
+                    {
+                      "type": "Container",
+                      "when": "${pantalla.tieneNotas}",
+                      "width": "100%",
+                      "grow": 1,
+                      "items": [
+                        {
+                          "type": "Sequence",
+                          "id": "listaNotas",
+                          "width": "100%",
+                          "height": "100%",
+                          "scrollDirection": "vertical",
+                          "data": "${pantalla.notas}",
+                          "items": [
+                            {
+                              "type": "Frame",
+                              "width": "100%",
+                              "background": "#16243A",
+                              "borderColor": "#243A57",
+                              "borderWidth": 1,
+                              "borderRadius": 16,
+                              "paddingLeft": 14,
+                              "paddingRight": 12,
+                              "paddingTop": 10,
+                              "paddingBottom": 10,
+                              "spacing": 10,
+                              "item": {
+                                "type": "Container",
+                                "direction": "row",
+                                "alignItems": "center",
+                                "width": "100%",
+                                "items": [
+                                  {
+                                    "type": "Text",
+                                    "text": "${data.numero}",
+                                    "fontSize": 20,
+                                    "fontWeight": "bold",
+                                    "color": "#47D7AC",
+                                    "width": 32,
+                                    "textAlign": "center"
+                                  },
+                                  {
+                                    "type": "Text",
+                                    "text": "${data.texto}",
+                                    "fontSize": 22,
+                                    "color": "#F5F7FA",
+                                    "grow": 1,
+                                    "maxLines": 2,
+                                    "spacing": 8
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "spacing": 8,
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "completar",
+                                          "${data.id}"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "Frame",
+                                      "background": "#123B32",
+                                      "borderColor": "#2E6F5B",
+                                      "borderWidth": 1,
+                                      "borderRadius": 12,
+                                      "paddingLeft": 14,
+                                      "paddingRight": 14,
+                                      "paddingTop": 10,
+                                      "paddingBottom": 10,
+                                      "item": {
+                                        "type": "Text",
+                                        "text": "Completar",
+                                        "fontSize": 16,
+                                        "fontWeight": "bold",
+                                        "color": "#7BE8C3"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "spacing": 6,
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "borrar",
+                                          "${data.id}"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "Frame",
+                                      "background": "#3A1D24",
+                                      "borderColor": "#7A3341",
+                                      "borderWidth": 1,
+                                      "borderRadius": 12,
+                                      "paddingLeft": 14,
+                                      "paddingRight": 14,
+                                      "paddingTop": 10,
+                                      "paddingBottom": 10,
+                                      "item": {
+                                        "type": "Text",
+                                        "text": "Borrar",
+                                        "fontSize": 16,
+                                        "fontWeight": "bold",
+                                        "color": "#FF9AA7"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Container",
+                      "when": "${pantalla.vacia}",
+                      "width": "100%",
+                      "grow": 1,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "paddingTop": 20,
+                      "paddingBottom": 20,
+                      "items": [
+                        {
+                          "type": "Text",
+                          "text": "No tienes notas pendientes.",
+                          "fontSize": 26,
+                          "fontWeight": "bold",
+                          "color": "#F5F7FA"
+                        },
+                        {
+                          "type": "Text",
+                          "text": "Escribe una abajo o pídeme que agregue una.",
+                          "fontSize": 18,
+                          "color": "#9FB2C8",
+                          "spacing": 8
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Container",
+                      "when": "${pantalla.sinNotas}",
+                      "width": "100%",
+                      "grow": 1,
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "paddingTop": 20,
+                      "paddingBottom": 20,
+                      "items": [
+                        {
+                          "type": "Text",
+                          "text": "No pude leer tus notas ahora.",
+                          "fontSize": 24,
+                          "fontWeight": "bold",
+                          "color": "#F5F7FA"
+                        },
+                        {
+                          "type": "Text",
+                          "text": "Intenta de nuevo en un momento.",
+                          "fontSize": 18,
+                          "color": "#9FB2C8",
+                          "spacing": 8
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Frame",
+                  "when": "${pantalla.permiteAgregar}",
+                  "width": "100%",
+                  "background": "#111E30",
+                  "borderColor": "#243A57",
+                  "borderWidth": 1,
+                  "borderRadius": 18,
+                  "paddingLeft": 18,
+                  "paddingRight": 18,
+                  "paddingTop": 14,
+                  "paddingBottom": 16,
+                  "item": {
+                    "type": "Container",
+                    "width": "100%",
+                    "bind": [
+                      {
+                        "name": "textoNuevo",
+                        "value": ""
+                      }
+                    ],
+                    "items": [
+                      {
+                        "type": "Text",
+                        "text": "Agregar una nota",
+                        "fontSize": 15,
+                        "fontWeight": "bold",
+                        "color": "#9FB2C8"
+                      },
+                      {
+                        "type": "Frame",
+                        "width": "100%",
+                        "background": "#0E1929",
+                        "borderColor": "#2C4A6A",
+                        "borderWidth": 1,
+                        "borderRadius": 12,
+                        "paddingLeft": 14,
+                        "paddingRight": 14,
+                        "paddingTop": 8,
+                        "paddingBottom": 8,
+                        "spacing": 8,
+                        "item": {
+                          "type": "EditText",
+                          "id": "campoNota",
+                          "width": "100%",
+                          "hint": "Escribe una nota y toca listo…",
+                          "color": "#F5F7FA",
+                          "fontSize": 20,
+                          "hintColor": "#6C86A3",
+                          "borderWidth": 0,
+                          "maxLength": 200,
+                          "lang": "es-MX",
+                          "submitKeyType": "done",
+                          "onSubmit": [
+                            {
+                              "type": "SetValue",
+                              "property": "textoNuevo",
+                              "value": "${event.source.text}"
+                            },
+                            {
+                              "type": "SendEvent",
+                              "arguments": [
+                                "agregar",
+                                "${textoNuevo}"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "spacing": 28
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

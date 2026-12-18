@@ -56,6 +56,11 @@ export function fraseCantidadPendientes(cantidad) {
     : `Ahora tienes ${enPalabras(cantidad)} notas pendientes.`
 }
 
+/** Confirmacion al agregar, tanto por voz como desde la pantalla. */
+export function fraseAnotado(nota, cantidad) {
+  return `Anotado: ${sinPuntoFinal(nota.texto)}. ${fraseCantidadPendientes(cantidad)}`
+}
+
 /** Cierre despues de completar o borrar. */
 export function fraseRestantes(cantidad) {
   if (cantidad === 0) return 'Ya no tienes notas pendientes.'

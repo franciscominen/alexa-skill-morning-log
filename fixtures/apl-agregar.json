@@ -1,0 +1,67 @@
+{
+  "_comentario": "UserEvent de ejemplo: agregar nota desde el teclado en pantalla. IDs ficticios.",
+  "version": "1.0",
+  "session": {
+    "new": false,
+    "sessionId": "amzn1.echo-api.session.ejemplo-0001",
+    "application": {
+      "applicationId": "amzn1.ask.skill.ejemplo-0000"
+    },
+    "attributes": {
+      "climaPantalla": {
+        "temperatura": 22,
+        "sensacion": 22,
+        "maxima": 28,
+        "minima": 15,
+        "probabilidadLluvia": 0,
+        "condicion": "cielo despejado",
+        "codigoDia": 0,
+        "condicionDia": "cielo despejado",
+        "franjas": null
+      }
+    },
+    "user": {
+      "userId": "amzn1.ask.account.EJEMPLO"
+    }
+  },
+  "context": {
+    "System": {
+      "application": {
+        "applicationId": "amzn1.ask.skill.ejemplo-0000"
+      },
+      "user": {
+        "userId": "amzn1.ask.account.EJEMPLO"
+      },
+      "device": {
+        "deviceId": "amzn1.ask.device.EJEMPLO",
+        "supportedInterfaces": {
+          "Alexa.Presentation.APL": {
+            "runtime": {
+              "maxVersion": "2024.3"
+            }
+          }
+        }
+      },
+      "apiEndpoint": "https://api.amazonalexa.com",
+      "apiAccessToken": "token-de-ejemplo"
+    }
+  },
+  "request": {
+    "type": "Alexa.Presentation.APL.UserEvent",
+    "requestId": "amzn1.echo-api.request.ejemplo-0002",
+    "timestamp": "2026-12-17T12:00:00Z",
+    "locale": "es-MX",
+    "arguments": [
+      "agregar",
+      "comprar pan"
+    ],
+    "components": {},
+    "source": {
+      "type": "EditText",
+      "handler": "Submit",
+      "id": "campoNota",
+      "text": "comprar pan"
+    },
+    "token": "morning-log-pantalla"
+  }
+}
