@@ -11,7 +11,11 @@
     "dev": "netlify dev",
     "test": "node --test test/*.test.mjs",
     "apl:preview": "node scripts/apl-preview.mjs",
+    "apl:lottie": "node scripts/convertir-lottie.mjs",
     "invoke:launch": "netlify functions:invoke alexa --payload fixtures/launch.json"
+  },
+  "devDependencies": {
+    "apl-translator-lottie": "^1.1.0"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13",

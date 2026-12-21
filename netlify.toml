@@ -7,3 +7,11 @@
 
 [functions]
   directory = "netlify/functions"
+
+# Graficos AVG (animacion Lottie convertida): publicos, con CORS para que los
+# baje el dispositivo y cacheables porque la URL lleva version (animacion-v1).
+[[headers]]
+  for = "/apl/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=31536000, immutable"

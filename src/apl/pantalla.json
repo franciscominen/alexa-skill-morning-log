@@ -2,7 +2,7 @@
   "type": "APL",
   "version": "2024.3",
   "theme": "dark",
-  "description": "Morning Log: clima, notas pendientes, campo para escribir y boton Completar.",
+  "description": "Morning Log: clima, notas pendientes, campo para escribir, boton Completar y animacion al pie.",
   "styles": {
     "fondoApp": {
       "description": "Fondo general de la pantalla.",
@@ -449,11 +449,36 @@
                   ]
                 },
                 {
-                  "type": "Text",
-                  "when": "${pantalla.mostrarAyuda}",
-                  "text": "Toca Completar en una nota. También puedes escribir una nueva o hablar.",
-                  "style": "ayuda",
-                  "spacing": 16
+                  "type": "Container",
+                  "id": "pieIzquierdo",
+                  "width": "100%",
+                  "items": [
+                    {
+                      "type": "Text",
+                      "when": "${pantalla.mostrarAyuda}",
+                      "text": "Toca Completar en una nota. También puedes escribir una nueva o hablar.",
+                      "style": "ayuda"
+                    },
+                    {
+                      "type": "Container",
+                      "id": "filaAnimacion",
+                      "direction": "row",
+                      "width": "100%",
+                      "spacing": 12,
+                      "items": [
+                        {
+                          "type": "VectorGraphic",
+                          "id": "animacion",
+                          "description": "Animacion de una persona trabajando en la computadora.",
+                          "width": 140,
+                          "height": 140,
+                          "source": "https://dev--morning-log.netlify.app/apl/animacion-v1.json",
+                          "scale": "best-fit",
+                          "align": "bottom-left"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },

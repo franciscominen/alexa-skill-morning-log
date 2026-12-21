@@ -212,7 +212,9 @@ el Echo Show 11 pero con viewports landscape del hub declarados en el manifiesto
 
 - Columna izquierda: saludo ("¿Qué onda, Pancho? Buenas tardes"), fecha ("Viernes, 18 de
   diciembre"), clima de hoy (temperatura actual, condición, máxima y mínima) o el
-  aviso "No pude consultar el clima ahora" si falló Open-Meteo, y una ayuda breve.
+  aviso "No pude consultar el clima ahora" si falló Open-Meteo, y al pie una ayuda
+  breve seguida de una animación Lottie en la esquina inferior izquierda
+  (`VectorGraphic` `animacion`, 140×140 dp).
 - Columna derecha: arriba el campo de texto (`EditText`) con el teclado en
   pantalla del Echo Show, el botón **Agregar** y el botón "listo" del teclado para
   sumar una nota sin hablar; debajo, todas las notas pendientes (no solo las 3 que
@@ -268,6 +270,40 @@ el Echo Show 11 pero con viewports landscape del hub declarados en el manifiesto
 - El APL viaja en la respuesta del backend: un cambio de estilos se publica con
   `netlify deploy --alias dev` (no con `ask deploy`, que es solo metadata/modelo).
   La validación final de teclado y toques es en el Echo Show 11.
+
+**Animación Lottie (esquina inferior izquierda)**
+
+- Fuente: `assets/lottie-animation.json` (Bodymovin 4.8.0, lienzo 1000×1000,
+  250 frames a 25 fps = 10 s en loop). Se convierte a AVG 1.2 con el conversor
+  oficial `apl-translator-lottie` (devDependency):
+
+  ```bash
+  npm run apl:lottie   # assets/lottie-animation.json -> public/apl/animacion-v1.json
+  ```
+
+  El script `scripts/convertir-lottie.mjs` imprime el tamaño y los avisos del
+  conversor. `test/animacion.test.mjs` verifica que el AVG versionado sea
+  exactamente el que regenera el script.
+- El AVG (`public/apl/animacion-v1.json`, ~134 KB minificado) **no viaja** en la
+  respuesta `RenderDocument`: Netlify lo sirve como estático en
+  `https://dev--morning-log.netlify.app/apl/animacion-v1.json` y
+  `src/apl/pantalla.json` lo referencia por URL. `netlify.toml` agrega
+  `Access-Control-Allow-Origin: *` y cache inmutable para `/apl/*` (el
+  dispositivo lo baja una vez). El AVG trae su propio `bind` que calcula `frame`
+  a partir de `elapsedTime`, así que el `VectorGraphic` no necesita `frame`.
+- Si se cambia la animación, generar una versión nueva
+  (`public/apl/animacion-v2.json`), actualizar la URL en `pantalla.json` y
+  desplegar; no reutilizar la URL porque se cachea como inmutable. Si el archivo
+  no carga (sin red o URL caída), la animación no aparece y el resto de la
+  pantalla sigue funcionando.
+- Avisos del conversor sobre este Lottie: versión de Bodymovin distinta de la
+  recomendada (5.7.5), `Merge Paths`, `Repeater`, `skew transform` y un
+  `Trim Paths` que falla dentro de un grupo no soportados. La conversión termina
+  igual, pero puede diferir del original: conviene revisarla en el Echo Show 11.
+  Para una fidelidad total, re-exportar desde After Effects con Bodymovin 5.7.5
+  sin esas features y volver a correr `npm run apl:lottie`.
+- En el APL Authoring Tool el preview intenta bajar la animación desde la URL
+  pública; hace falta conexión a internet para verla.
 
 **Privacidad de la pantalla:** el data source solo lleva saludo, fecha, clima,
 textos de notas, IDs internos de nota, totales y mensajes. Nunca `userId`,
