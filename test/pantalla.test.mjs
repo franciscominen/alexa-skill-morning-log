@@ -215,6 +215,7 @@ test('APL: el campo de texto y el boton Agregar estan arriba de las notas y no h
 
   const texto = JSON.stringify(documento)
   assert.doesNotMatch(texto, /borrar/i)
+  assert.match(texto, /QUE ONDA\? - ALEXA SKILL/)
   assert.match(texto, /"text":"Completar"/)
   assert.doesNotMatch(texto, /"text":"Borrar"/)
 })
@@ -254,11 +255,18 @@ test('APL: los estilos referenciados existen, heredan bien y los botones tienen 
 
   // Botones: el TouchWrapper marca pressed y el Frame/Text lo heredan.
   const derecha = documento.mainTemplate.items[0].item.items[1]
+  assert.equal(derecha.spacing, 16)
+
   const botonAgregar = derecha.items[1].item.items[1].items[1].item
   assert.equal(botonAgregar.style, 'boton')
   assert.equal(botonAgregar.inheritParentState, true)
-  assert.equal(botonAgregar.item.style, 'textoBoton')
-  assert.equal(botonAgregar.item.inheritParentState, true)
+  const centroAgregar = botonAgregar.item
+  assert.equal(centroAgregar.type, 'Container')
+  assert.equal(centroAgregar.alignItems, 'center')
+  assert.equal(centroAgregar.justifyContent, 'center')
+  assert.equal(centroAgregar.inheritParentState, true)
+  assert.equal(centroAgregar.items[0].style, 'textoBoton')
+  assert.equal(centroAgregar.items[0].inheritParentState, true)
 
   const botonCompletar = derecha.items[3].items[0].items[0].item.items[2].item
   assert.equal(botonCompletar.style, 'boton')

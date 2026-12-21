@@ -13,7 +13,7 @@
       ]
     },
     "marca": {
-      "description": "Antetitulo MORNING LOG.",
+      "description": "Antetitulo QUE ONDA? - ALEXA SKILL.",
       "values": [
         {
           "fontSize": 14,
@@ -87,7 +87,7 @@
       "extends": "tarjeta",
       "values": [
         {
-          "borderRadius": 24,
+          "borderRadius": 18,
           "paddingLeft": 24,
           "paddingRight": 24,
           "paddingTop": 20,
@@ -100,7 +100,7 @@
       "extends": "tarjeta",
       "values": [
         {
-          "borderRadius": 16,
+          "borderRadius": 12,
           "paddingLeft": 14,
           "paddingRight": 12,
           "paddingTop": 10,
@@ -115,7 +115,7 @@
           "background": "#1B2433",
           "borderColor": "#34465C",
           "borderWidth": 1,
-          "borderRadius": 18,
+          "borderRadius": 14,
           "paddingLeft": 20,
           "paddingRight": 20,
           "paddingTop": 16,
@@ -190,7 +190,7 @@
           "background": "#111E30",
           "borderColor": "#2C4A6A",
           "borderWidth": 1,
-          "borderRadius": 16,
+          "borderRadius": 12,
           "paddingLeft": 14,
           "paddingRight": 14,
           "paddingTop": 10,
@@ -215,7 +215,7 @@
           "background": "#0E1929",
           "borderColor": "#2C4A6A",
           "borderWidth": 1,
-          "borderRadius": 12,
+          "borderRadius": 10,
           "paddingLeft": 12,
           "paddingRight": 12,
           "paddingTop": 6,
@@ -241,7 +241,7 @@
           "background": "#123B32",
           "borderColor": "#2E6F5B",
           "borderWidth": 1,
-          "borderRadius": 12
+          "borderRadius": 10
         },
         {
           "when": "${state.pressed}",
@@ -280,7 +280,7 @@
           "background": "#123B32",
           "borderColor": "#245B4C",
           "borderWidth": 1,
-          "borderRadius": 12,
+          "borderRadius": 10,
           "paddingLeft": 16,
           "paddingRight": 16,
           "paddingTop": 10,
@@ -355,7 +355,7 @@
                   "items": [
                     {
                       "type": "Text",
-                      "text": "MORNING LOG",
+                      "text": "QUE ONDA? - ALEXA SKILL",
                       "style": "marca"
                     },
                     {
@@ -462,7 +462,7 @@
               "id": "columnaDerecha",
               "grow": 1,
               "height": "100%",
-              "spacing": 12,
+              "spacing": 16,
               "items": [
                 {
                   "type": "Container",
@@ -563,10 +563,20 @@
                               "paddingLeft": 16,
                               "paddingRight": 16,
                               "item": {
-                                "type": "Text",
-                                "text": "Agregar",
-                                "style": "textoBoton",
-                                "inheritParentState": true
+                                "type": "Container",
+                                "width": "100%",
+                                "height": "100%",
+                                "inheritParentState": true,
+                                "alignItems": "center",
+                                "justifyContent": "center",
+                                "items": [
+                                  {
+                                    "type": "Text",
+                                    "text": "Agregar",
+                                    "style": "textoBoton",
+                                    "inheritParentState": true
+                                  }
+                                ]
                               }
                             }
                           }
