@@ -462,7 +462,7 @@
               "id": "columnaDerecha",
               "grow": 1,
               "height": "100%",
-              "spacing": 16,
+              "spacing": 12,
               "items": [
                 {
                   "type": "Container",
@@ -487,6 +487,7 @@
                   "type": "Frame",
                   "width": "100%",
                   "style": "cajaAgregar",
+                  "spacing": 16,
                   "item": {
                     "type": "Container",
                     "id": "cajaAgregar",
@@ -590,6 +591,7 @@
                   "when": "${pantalla.mensaje != ''}",
                   "width": "100%",
                   "style": "mensaje",
+                  "spacing": 16,
                   "item": {
                     "type": "Text",
                     "text": "${pantalla.mensaje}",
@@ -601,6 +603,7 @@
                   "when": "${pantalla.tieneNotas}",
                   "width": "100%",
                   "grow": 1,
+                  "spacing": 16,
                   "items": [
                     {
                       "type": "Sequence",
@@ -673,6 +676,7 @@
                   "when": "${pantalla.vacia}",
                   "width": "100%",
                   "grow": 1,
+                  "spacing": 16,
                   "alignItems": "center",
                   "justifyContent": "center",
                   "paddingTop": 20,
@@ -696,6 +700,7 @@
                   "when": "${pantalla.sinNotas}",
                   "width": "100%",
                   "grow": 1,
+                  "spacing": 16,
                   "alignItems": "center",
                   "justifyContent": "center",
                   "paddingTop": 20,

@@ -255,7 +255,12 @@ test('APL: los estilos referenciados existen, heredan bien y los botones tienen 
 
   // Botones: el TouchWrapper marca pressed y el Frame/Text lo heredan.
   const derecha = documento.mainTemplate.items[0].item.items[1]
-  assert.equal(derecha.spacing, 16)
+  // En APL spacing es el margen del componente, no la separacion entre hijos.
+  assert.equal(derecha.items[1].spacing, 16) // tarjeta para agregar
+  assert.equal(derecha.items[2].spacing, 16) // banner de mensaje
+  assert.equal(derecha.items[3].spacing, 16) // lista de notas
+  assert.equal(derecha.items[4].spacing, 16) // estado vacio
+  assert.equal(derecha.items[5].spacing, 16) // error de notas
 
   const botonAgregar = derecha.items[1].item.items[1].items[1].item
   assert.equal(botonAgregar.style, 'boton')
